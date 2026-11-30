@@ -287,7 +287,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 /* 장소 상세 사진 위 원형 버튼: 40→36px */
 .dt-ic{width:36px;height:36px}
 .dt-ic svg,.dt-ic .share-icon{width:17px;height:17px}
-/* 내 위치 버튼: 구글 로고와 겹쳐서 오른쪽 버튼 묶음(찜·알림·확대) 맨 아래로 옮김. 지도 범례는 왼쪽 아래 그대로 */
+/* 지도 범례는 왼쪽 아래 그대로 */
 .loc-wrap .mapLegend{left:0}
 /* 오른쪽 버튼 묶음: 맨 위 '찜' 버튼의 가운데가 화면 세로 중앙에 오도록 */
 .stack{top:calc(50% - 20px)}
@@ -333,3 +333,9 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 @media (prefers-reduced-motion:no-preference){
   .pin .p{transition:transform 260ms cubic-bezier(.34,1.56,.64,1),background-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
 }
+
+/* 지도 오른쪽 버튼 배치(네이버 지도 방식): 찜·알림·확대는 필터 칩 바로 아래 오른쪽 위로,
+   '내 위치'만 오른쪽 아래 하단 메뉴 바로 위(.bottomctl 오른쪽 끝)에 둔다 */
+.stack{top:120px}
+/* 안내 토스트가 '내 위치' 버튼을 가리지 않게 그 위로 */
+.toast{bottom:134px}
