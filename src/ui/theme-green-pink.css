@@ -84,9 +84,9 @@ i.p{background:var(--accent)}
 
 /* 강조색(핑크) = 혜택 */
 .chip.wday{background:var(--pink);color:var(--pink-ink)}
-.chip.ben .mini.on{background:var(--pink-deep)}
+.chip.ben .mini.on{background:var(--pink)}.chip.ben .mini.on::after{background:var(--pink-deep)} /* 면은 연한 핑크, 손잡이(작은 점)는 진한 핑크로 보이게 */
 .dc .pct{color:var(--pink-deep)}
-.new{background:var(--pink-deep)}
+.new{background:var(--pink);color:var(--pink-ink)}
 .dot,.noti i{background:var(--pink-deep)}
 .benok{background:var(--pink-soft);color:#82314E}
 .benrow.ok b{color:#9C3B5E}

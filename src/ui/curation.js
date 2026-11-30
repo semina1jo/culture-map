@@ -412,7 +412,7 @@
 .cu-ph .cu-fb{padding:12px 12px 10px;justify-content:flex-end}.cu-ph .cu-fb b{font-size:13.5px;-webkit-line-clamp:3}.cu-ph .cu-fb small{display:none}
 .cu-pc .cu-tt{font-size:14px;font-weight:600;-webkit-line-clamp:1}
 .cu-pr{font-family:var(--f2,var(--f));font-size:15px;font-weight:700;color:var(--ink)}
-.cu-dd{border-radius:999px;height:22px;font-size:11px;font-weight:700;background:var(--pink,#F8D5E2);color:var(--ink)}.cu-dd.hot{background:#AE4269;color:#fff}
+.cu-dd{border-radius:999px;height:22px;font-size:11px;font-weight:700;background:#fff;color:var(--ink)}.cu-dd.hot{background:var(--pink,#F8D5E2);color:var(--ink)}
 .cu-gumap{border-radius:24px}
 /* 목록 격자 카드: 제목은 늘 두 줄 자리, 장소·기간 한 줄, 가격은 맨 아래 같은 높이 (글자 수와 상관없이 줄 맞춤) */
 .cu-grid{align-items:stretch}
