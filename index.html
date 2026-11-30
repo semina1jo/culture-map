@@ -1,4 +1,18 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="가문의 영광"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="가문의 영광"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* 스켈레톤 로딩: 데이터가 오기 전 화면 뼈대를 회색 블록으로 보여주고 빛이 지나가는 애니메이션 */
+.sk{display:block;background:linear-gradient(90deg,var(--sk1,#EDF1EE) 30%,var(--sk2,#F7F9F8) 50%,var(--sk1,#EDF1EE) 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite;border-radius:12px}
+@keyframes skMove{0%{background-position:100% 0}100%{background-position:0 0}}
+.sk-page{padding-top:2px}.sk-page .sk+.sk{margin-top:10px}
+.sk-t{width:96px;height:22px;border-radius:8px;margin:4px 0 16px}
+.sk-h{width:150px;height:18px;border-radius:7px;margin:22px 0 12px!important}
+.sk-row{display:grid;gap:10px;margin-top:10px}.sk-row .sk{margin:0!important}
+.sk-fill{width:100%;height:100%;border-radius:0}
+.sk-line{height:12px;border-radius:6px}
+.sk-circle{border-radius:50%}
+/* 사진: 불러오는 동안 같은 빛 애니메이션, 다 받으면 멈춤 */
+:is(.cu-sec,.ph,.cl-cover,.dt-hero,.cal-g,.rv-list,.peek) img:not(.ld),img.cal-img:not(.ld),img.rv-photo:not(.ld){background:linear-gradient(90deg,#EDF1EE 30%,#F7F9F8 50%,#EDF1EE 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sk,img:not(.ld){animation:none!important}}
+</style></head><body>
 <title>가문의 영광 · 가성비 문화생활 지도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&text=%EC%BB%AC%EC%B2%98%EB%A7%B5&display=swap">
@@ -889,7 +903,7 @@ judgeList.forEach(j => {
 /* ===== 상태 ===== */
 /* 가격 필터: 기본은 만 원 이하, 필터에서 3만 원까지 넓힐 수 있다 (2026-11-26) */
 const PRICE_DEFAULT = 10000, PRICE_CAP = 30000;
-const S = {tab:"map",layer:"culture",date:null,dateEnd:null,dateMode:"all",dateLabel:null,calYM:FILTER_TODAY.slice(0,7),maxPrice:PRICE_DEFAULT,genres:new Set(GENRES),reserve:"all",
+const S = {dataReady:false,tab:"map",layer:"culture",date:null,dateEnd:null,dateMode:"all",dateLabel:null,calYM:FILTER_TODAY.slice(0,7),maxPrice:PRICE_DEFAULT,genres:new Set(GENRES),reserve:"all",
   hideSamples:false,showDemo:Boolean(window.dataService && window.dataService.read().app_state?.showDemo),wdayPreview:Boolean(window.dataService && window.dataService.read().app_state?.wdayPreview),demoMode:true,sel:null,
   bells:new Set(["e5"]),saved:new Set(["e1"]),
   verified:[],judged:new Set(),bookings:[],
@@ -1990,7 +2004,7 @@ function partnerSheet(opts = {}){
       <fieldset><legend>장소</legend>
         <label for="pPl">장소 이름<b class="req" aria-hidden="true">*</b></label><input id="pPl" aria-required="true" maxlength="60" placeholder="예: ○○갤러리 2층">
         <label for="pAd">주소<b class="req" aria-hidden="true">*</b></label><div class="addr-find"><input id="pAd" aria-required="true" maxlength="120" placeholder="예: 서울 마포구 와우산로 94"><button type="button" class="out sm" id="pAdGo">위치 찾기</button></div>
-        <div class="mini-map" id="pMap"><p class="note">지도를 불러오는 중이에요.</p></div>
+        <div class="mini-map" id="pMap"><span class="sk sk-fill" role="status" aria-label="지도를 불러오는 중"></span></div>
         <p class="note" id="pMapNote" style="margin:6px 0 0">핀을 끌어서 정확한 입구 위치에 맞춰 주세요.</p>
       </fieldset>
       <label class="agree"><input type="checkbox" id="pAgree" aria-required="true"><span><b class="req" aria-hidden="true">*</b> 입력한 정보가 사실이며, 확인이 필요하면 관리자가 내 계정 이메일로 연락할 수 있다는 데 동의해요.</span></label>
@@ -2196,7 +2210,7 @@ function adminPage(pg){
     <ol class="flow-rail adm-rail" role="tablist">
       ${["대기","승인","반려"].map(s => `<li><button role="tab" data-admf="${s}" aria-selected="${ADM.filter===s}"><b>${count(s)}</b>${SUB_STATUS[s]}</button></li>`).join("")}
     </ol>
-    ${ADM.loading && !ADM.loaded ? '<p class="note" style="padding:20px 0">신청 목록을 불러오는 중이에요.</p>' :
+    ${ADM.loading && !ADM.loaded ? skRows(4, 72) :
       rows.map(r => `<div class="adm-row"><button class="adm-item" data-adm="${esc(r.id)}">
         <span class="ph">${(r._img||r.image_url)?`<img src="${esc(r._img||r.image_url)}" alt="">`:EMOJI[r.category]||"🎫"}</span>
         <span class="adm-main"><b>${r.is_demo?'<em class="tag demo-tag">예시</em> ':""}${isUnpub(r)?'<em class="tag demo-tag unpub-tag">지도에서 내림</em> ':""}${r.status==="승인"&&r.approved_edit_at?'<em class="tag demo-tag edited-tag">승인 후 수정됨</em> ':""}${esc(r.title)}</b><small>${esc(r.org_name||r.place)} · ${esc(r.contact_email||"")}</small><small>${r.kind==="상설"?"상설 장소":`${esc(r.start_date)} ~ ${esc(r.end_date)}`} · ${r.price===0?"무료":won(r.price)}</small></span>
@@ -2226,7 +2240,7 @@ function reviewAdminPage(pg, seg){
       <li><button role="tab" data-rvf="open" aria-selected="${ADM.rvFilter==="open"}"><b>${open.length}</b>검토할 리뷰</button></li>
       <li><button role="tab" data-rvf="done" aria-selected="${ADM.rvFilter==="done"}"><b>${done.length}</b>처리한 리뷰</button></li>
     </ol>
-    ${ADM.loading && !ADM.loaded ? '<p class="note" style="padding:20px 0">리뷰를 불러오는 중이에요.</p>' : list.map(item).join("") || `<p class="note" style="padding:20px 0">${ADM.rvFilter==="open"?"검토할 리뷰가 없어요.":"아직 처리한 리뷰가 없어요."}</p>`}`;
+    ${ADM.loading && !ADM.loaded ? skRows(4, 72) : list.map(item).join("") || `<p class="note" style="padding:20px 0">${ADM.rvFilter==="open"?"검토할 리뷰가 없어요.":"아직 처리한 리뷰가 없어요."}</p>`}`;
   $("#admBack").onclick = () => { admRemember(null); S.tab = "me"; render(); };
   $("#admReload").onclick = () => { ADM.loaded = false; loadAdminRows(); renderPage(); };
   pg.querySelectorAll("[data-rvf]").forEach(b => b.onclick = () => { ADM.rvFilter = b.dataset.rvf; renderPage(); });
@@ -2284,7 +2298,7 @@ function reportAdminPage(pg, seg){
   pg.innerHTML = `<div class="adm-top"><button class="linkbtn adm-back" id="admBack">← 설정</button><button class="linkbtn" id="admReload">새로고침</button></div>
     <h1>관리자</h1>${seg}
     <p class="note" style="margin:0 0 12px">사용자가 지도 정보를 신고하면 여기 모여요. 확인한 뒤 지도에서 내리거나 문제없음으로 닫아요. 결과는 신고한 사람에게 알림으로 가요.</p>
-    ${ADM.loading && !ADM.loaded ? '<p class="note" style="padding:20px 0">신고 목록을 불러오는 중이에요.</p>' : `
+    ${ADM.loading && !ADM.loaded ? skRows(4, 72) : `
     <h3 class="adm-sub">처리할 신고</h3>${open.map(item).join("") || '<p class="note" style="padding:12px 0">처리할 신고가 없어요.</p>'}
     ${done.length ? `<h3 class="adm-sub">처리한 신고</h3>${done.map(item).join("")}` : ""}`}`;
   $("#admBack").onclick = () => { admRemember(null); S.tab = "me"; render(); };
@@ -2420,7 +2434,7 @@ function adminDetail(id){
     <div class="sec"><h3>신청 정보</h3>
       <div class="kv"><span>신청 계정</span><b>${esc(r.contact_email||"알 수 없음")}</b>${r.org_name?`<span>주최·운영</span><b>${esc(r.org_name)}</b>`:""}${r.ticket_url?`<span>예매 링크</span><b>${esc(r.ticket_url)}</b>`:""}${r.homepage_url?`<span>안내 페이지</span><b>${esc(r.homepage_url)}</b>`:""}</div>
     </div>
-    ${r.status==="승인"&&r.approved_edit_at?`<div class="sec"><h3>승인 후 수정 이력 <span class="note">마지막 ${dotDate(r.approved_edit_at)}</span></h3><div id="adEdits"><p class="note">불러오는 중이에요.</p></div></div>`:""}
+    ${r.status==="승인"&&r.approved_edit_at?`<div class="sec"><h3>승인 후 수정 이력 <span class="note">마지막 ${dotDate(r.approved_edit_at)}</span></h3><div id="adEdits">${skRows(2, 48)}</div></div>`:""}
     <div class="sec"><h3>정보 확인</h3>${info.map(checkRow).join("")}</div>
     ${r.status==="반려"?`<button class="out w why-btn why-wide" data-why="${esc(r.id)}">${isUnpub(r)?"내린 사유 보기":"사유 보기"}</button>`:""}
     ${r.status==="대기"?`<label for="adReason" class="flab">반려 사유 <span class="note">반려할 때만</span></label><textarea id="adReason" class="adm-reason" maxlength="200" placeholder="예: 공식 안내 페이지의 날짜와 달라요."></textarea>`:""}
@@ -2457,8 +2471,20 @@ function adminDetail(id){
 }
 
 /* ===== 다른 탭 페이지 ===== */
+/* 탭 화면 스켈레톤: 첫 데이터가 오기 전에 탭을 열면 실제 화면과 비슷한 뼈대를 보여준다 */
+function skBox(w, h, extra = ""){ return `<span class="sk ${extra}" style="${w ? `width:${w};` : ""}height:${h}px"></span>`; }
+function skRows(n, h = 64){ return `<div class="sk-row" aria-hidden="true">${Array.from({length:n}, () => skBox("", h)).join("")}</div>`; }
+function skeletonPage(tab){
+  const grid = (cols, n, h, gap = 10) => `<div class="sk-row" style="grid-template-columns:repeat(${cols},1fr);gap:${gap}px">${Array.from({length:n}, () => skBox("", h)).join("")}</div>`;
+  let body = "";
+  if (tab === "cur") body = skBox("100%", 210) + `<span class="sk sk-h"></span>` + grid(3, 6, 48) + `<span class="sk sk-h"></span>` + skBox("100%", 260) + `<span class="sk sk-h"></span>` + grid(2, 2, 180);
+  else if (tab === "record") body = skBox("100%", 44, "") + `<div class="sk-row" style="grid-template-columns:40px 1fr 40px;align-items:center;margin-top:14px">${skBox("40px",40,"sk-circle")}${skBox("50%",22)}${skBox("40px",40,"sk-circle")}</div>` + grid(5, 5, 30, 8) + grid(7, 35, 36, 8) + `<span class="sk sk-h"></span>` + skRows(2, 96);
+  else body = skBox("100%", 92) + `<span class="sk sk-h"></span>` + skRows(4, 56) + `<span class="sk sk-h"></span>` + skRows(3, 56);
+  return `<div class="sk-page" role="status" aria-busy="true" aria-label="화면을 불러오는 중"><span class="sk sk-t"></span>${body}</div>`;
+}
 function renderPage(){
   const pg = $("#page");
+  if (!S.dataReady && (S.tab === "cur" || S.tab === "record" || S.tab === "me")){ pg.innerHTML = skeletonPage(S.tab); return; }
   if (S.tab === "cur"){ if (window.curationPage) window.curationPage(pg); return; }
   if (S.tab === "record"){ recordPage(pg); return; }
   if (S.tab === "admin"){ adminPage(pg); return; }
@@ -3741,6 +3767,11 @@ async function loadMyResults(){
   refreshNotifications(); $("#notiDot").hidden = !S.notis.some(n => !n.read && !hideDemoNoti(n));
 }
 window.addEventListener("geojimap:admin-change",()=>{ admRestore(); if(S.tab==="me"||S.tab==="admin") renderPage(); });
+// 첫 데이터가 도착하면 스켈레톤을 걷어낸다(실패하거나 오프라인이어도 무한 로딩되지 않게 ready가 끝나면 함께)
+window.addEventListener("geojimap:data-ready",()=>{ S.dataReady=true; });
+document.addEventListener("load", ev => { if (ev.target.tagName === "IMG") ev.target.classList.add("ld"); }, true);
+document.addEventListener("error", ev => { if (ev.target.tagName === "IMG") ev.target.classList.add("ld"); }, true);
+window.dataService.ready.finally(()=>{ if(!S.dataReady){ S.dataReady=true; if(S.tab!=="map") renderPage(); } });
 window.addEventListener("geojimap:data-ready",applyDataState);
 render();
 window.dataService.ready.then(result=>{ if(result.ok && window.dataService.takeRecovery()){ applyDataState(); S.noticeShown=true; S.tab="me"; render(); newPasswordSheet(); return; } if(result.ok){ applyDataState(); const notice=window.dataService.takeAuthNotice(); if(notice){ S.noticeShown=true; toast(notice); if(!isGuest()){ S.tab="me"; render(); } } else if(result.mode==="remote") toast("Supabase 연결 완료 · 데이터를 불러왔어요."); } else toast("Supabase 연결이 완료되지 않았어요. 익명 인증과 환경변수를 확인해 주세요."); });
