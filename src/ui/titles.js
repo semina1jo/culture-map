@@ -88,8 +88,8 @@
     stamp: "M50.0 11.5Q60.5 4.1 66.7 15.3Q79.3 13.2 80.1 26.0Q92.4 29.6 87.5 41.4Q97.0 50.0 87.5 58.6Q92.4 70.4 80.1 74.0Q79.3 86.8 66.7 84.7Q60.5 95.9 50.0 88.5Q39.5 95.9 33.3 84.7Q20.7 86.8 19.9 74.0Q7.6 70.4 12.5 58.6Q3.0 50.0 12.5 41.4Q7.6 29.6 19.9 26.0Q20.7 13.2 33.3 15.3Q39.5 4.1 50.0 11.5Z",
     arch: "M14 88 V46 A36 36 0 0 1 86 46 V88 Q86 93 81 93 H19 Q14 93 14 88Z",
   };
-  /* 최고 칭호 '가문의 영광' 전용 그림: 앱 로고 캐릭터(먹색 핀 + 빨간 왕관 + 웃는 얼굴) */
-  const GAMUN_ART = '<g transform="translate(21.5 21) scale(.475)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#1D2238"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#C8372D" stroke="#C8372D" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#FAF8F4"/><circle cx="70" cy="54" r="4.8" fill="#FAF8F4"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#FAF8F4" stroke-width="4" stroke-linecap="round"/></g>';
+  /* 최고 칭호 '가문의 영광' 전용 그림: 앱 로고 캐릭터(그린 핀 + 핑크 왕관 + 웃는 얼굴, A-4w) */
+  const GAMUN_ART = '<g transform="translate(21.5 21) scale(.475)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#FAD3E1" stroke="#B43C67" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#fff"/><circle cx="70" cy="54" r="4.8" fill="#fff"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>';
   const TH_SHAPE = { save: "circle", genre: "hex", steady: "shield", space: "stamp", own: "arch" };
   const METAL = {
     pewter: { g: ["#E9E5DC", "#B3AC9E", "#8B8476"], enamel: "#F5EEE3", ink: "#8B8476" },

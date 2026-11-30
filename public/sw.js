@@ -1,6 +1,6 @@
 // 가문의 영광 서비스 워커: 앱 설치(PWA/APK)용 최소 구성.
 // 화면 이동 요청만 다루고, 지도·Supabase 같은 외부 요청은 건드리지 않습니다.
-const CACHE = "gamun-shell-v1";
+const CACHE = "gamun-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

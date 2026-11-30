@@ -123,8 +123,8 @@ span.demo{border-color:var(--line)}
 .head{padding:12px 16px 10px;background:linear-gradient(rgba(255,255,255,.92) 55%,rgba(255,255,255,0))}
 .topbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .searchbar{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#fff;box-shadow:0 4px 16px rgba(var(--sh),.09),0 0 0 1px rgba(var(--sh),.04);display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;text-align:left;color:var(--muted);font:500 15px var(--f)}
-.sb-logo{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center}
-.sb-logo svg{width:18px;height:22px}
+.sb-logo{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#fff;display:block}
+.sb-logo svg{width:100%;height:100%;display:block}
 .sb-ph{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .searchbar .demo{flex:none;font-size:11px;font-weight:600}
 .sb-ic{flex:none;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
@@ -194,7 +194,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
   .topbar{gap:6px}
   .topbar .round{width:46px;height:46px}
   .searchbar{height:46px;padding:0 12px 0 7px;gap:8px;font-size:14px}
-  .sb-logo{width:30px;height:30px}
+  .sb-logo{width:32px;height:32px}
   .searchbar .demo{display:none}
   .chip{padding:0 12px;font-size:13px}
 }
