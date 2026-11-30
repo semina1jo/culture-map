@@ -1,7 +1,7 @@
-/* 디자인 미리보기: 8차 시안 '3. 블루 & 핑크' (h3)
+/* 디자인 미리보기: 그린 & 핑크 (8차 '3. 블루 & 핑크'에서 색 테마만 교체)
    범위 A: 색·버튼 모양·폰트·카드 스타일만 바꾼다. 배치·크기·기능은 그대로.
    이 파일을 index.html에서 빼면 원래 디자인으로 돌아간다.
-   역할 비율(대략): 흰색 60 : 주색(블루) 25 : 강조색(핑크·혜택) 15 */
+   역할 비율(대략): 흰색 60 : 주색(포레스트 그린 #2F7A4F) 25 : 강조색(핑크 #FAD3E1·혜택) 15 */
 
 /* 제목: 주아체(배달의민족). 이 글꼴은 ○·‘’ 같은 기호가 빈 글자라 한글·영문·숫자·기본 기호만 쓰고 나머지는 Pretendard로 */
 @font-face{font-family:"BM JUA";src:url(/fonts/BMJUA.ttf) format("truetype");font-weight:400;font-display:swap;unicode-range:U+0020-007E,U+1100-11FF,U+3130-318F,U+AC00-D7A3,U+201C-201D}
@@ -9,26 +9,26 @@
 
 :root{
   /* 기본 */
-  --ink:#16213A; --ink2:#566079; --muted:#8C94A8; --line:#E3E8F2; --chip:#F5F8FF; --white:#fff; --outer:#EEF2F9;
+  --ink:#1A2620; --ink2:#56635B; --muted:#8B968F; --line:#E3E9E5; --chip:#F5F9F6; --white:#fff; --outer:#F0F4F1;
   --paper:#FFFFFF; --bg:#FFFFFF;
-  /* 주색 = 블루 */
-  --accent:#2563D9; --accent-soft:#E3ECFF;
-  /* 강조색 = 핑크(혜택) */
-  --pink:#FFB0C6; --pink-ink:#16213A; --pink-deep:#D9557C; --pink-soft:#FFE0E8;
+  /* 주색 = 포레스트 그린 */
+  --accent:#2F7A4F; --accent-soft:#E2F0E7;
+  /* 강조색 = 핑크(혜택, 사용자 지정 #FAD3E1) */
+  --pink:#FAD3E1; --pink-ink:#1A2620; --pink-deep:#B43C67; --pink-soft:#FDE6EE;
   /* 가격 단계·문화 종류: 시안의 연한 톤 */
-  --grn:#D9557C; /* 아낀 금액 등 혜택 숫자 */
+  --grn:#B43C67; /* 아낀 금액 등 혜택 숫자 */
   --green:#3E9A6B; --green-soft:#E3F3EC;
   --gold:#D9A15A; --gold-soft:#FFF0D9;
   --blue:#7C6CF0; --blue-soft:#E6E1FF;
-  --red:#E06C8E; --red-soft:#FFE0E8;
+  --red:#E06C8E; --red-soft:#FDE6EE;
   --map-land:#F0F1EE; --map-park:#DCE6D6; --map-water:#D6E0EA;
   --f-title:"BM JUA","Pretendard","Noto Sans KR",sans-serif; /* 제목 전용 */
   --f2:"Wanted Sans","Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
-  --sh:22,33,58; /* 그림자 색(잉크 기반) */
+  --sh:26,38,32; /* 그림자 색(잉크 기반) */
 }
 
-/* 바탕: 올리브 그라데이션 → 아주 연한 블루 */
-body{background:radial-gradient(circle at 20% 10%,#E6EEFF,transparent 50%),radial-gradient(circle at 85% 90%,#FCE8EF,transparent 45%),var(--outer)}
+/* 바탕: 아주 연한 그린 + 핑크 */
+body{background:radial-gradient(circle at 20% 10%,#E4F1E8,transparent 50%),radial-gradient(circle at 85% 90%,#FCEAF1,transparent 45%),var(--outer)}
 .head{background:linear-gradient(var(--paper) 72%,rgba(255,255,255,0))}
 .cl-bar{background:linear-gradient(rgba(255,255,255,0),var(--bg) 30%)}
 
@@ -38,7 +38,7 @@ h1,h2,h3,.page h1,.sh-h h2,.card h3,.sec h3{font-family:var(--f-title);font-weig
 /* 탭 제목: 세 탭 모두 작은 탭 이름 한 줄(20px)로 통일 */
 .page h1{font-size:20px;line-height:1.3;margin:2px 0 10px;min-height:28px}
 
-/* 그림자: 숲색 → 잉크 네이비 */
+/* 그림자: 잉크(짙은 녹회색) 기반 */
 .round{box-shadow:0 3px 10px rgba(var(--sh),.10),0 0 0 1px rgba(var(--sh),.04)}
 .chip{box-shadow:0 2px 8px rgba(var(--sh),.08),0 0 0 1px rgba(var(--sh),.04)}
 .pin .p{box-shadow:0 3px 8px rgba(var(--sh),.16)}
@@ -50,14 +50,14 @@ h1,h2,h3,.page h1,.sh-h h2,.card h3,.sec h3{font-family:var(--f-title);font-weig
 .why-pop{background:rgba(var(--sh),.32)}
 .why-card{box-shadow:0 12px 32px rgba(var(--sh),.22)}
 .om-bot{box-shadow:0 -8px 12px -10px rgba(var(--sh),.18)}
-.grab{background:#D5DBE8}
+.grab{background:#D6DED9}
 
 /* 주색이 들어가는 요소 */
-.chip.on{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(37,99,217,.28)}
-.more{background:var(--accent);box-shadow:0 3px 10px rgba(37,99,217,.28)}
-.pin.sel .p{background:var(--accent);border-color:var(--accent);box-shadow:0 4px 12px rgba(37,99,217,.4)}
-.plus{background:var(--accent);box-shadow:0 6px 16px rgba(37,99,217,.38)}
-.blk{background:var(--accent);border-color:var(--accent);border-radius:999px;box-shadow:0 3px 10px rgba(37,99,217,.24)}
+.chip.on{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(47,122,79,.28)}
+.more{background:var(--accent);box-shadow:0 3px 10px rgba(47,122,79,.28)}
+.pin.sel .p{background:var(--accent);border-color:var(--accent);box-shadow:0 4px 12px rgba(47,122,79,.4)}
+.plus{background:var(--accent);box-shadow:0 6px 16px rgba(47,122,79,.38)}
+.blk{background:var(--accent);border-color:var(--accent);border-radius:999px;box-shadow:0 3px 10px rgba(47,122,79,.24)}
 .blk.danger{background:var(--red);border-color:var(--red);box-shadow:none}
 .om-share{background:var(--accent);border-radius:999px}
 .om-chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
@@ -66,10 +66,10 @@ h1,h2,h3,.page h1,.sh-h h2,.card h3,.sec h3{font-family:var(--f-title);font-weig
 form input:focus,form select:focus,form textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .bar i{background:var(--accent)}
 .opt button[aria-pressed="true"],.cal-g button.on,.tabs button[aria-pressed="true"],.votes button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.cal-n.sat{color:#2563D9}
+.cal-n.sat{color:#2F6FD6}
 i.p{background:var(--accent)}
 
-/* 하단 메뉴: 위치는 그대로, 선택 탭만 블루 + 연한 블루 아이콘 배경 */
+/* 하단 메뉴: 위치는 그대로, 선택 탭만 그린 + 연한 그린 아이콘 배경 */
 .nav{background:rgba(255,255,255,.97);box-shadow:0 -4px 18px rgba(var(--sh),.06)}
 .nav button[aria-current="page"]{color:var(--accent)}
 .nav button[aria-current="page"] svg{background:var(--accent-soft);border-radius:12px;box-shadow:0 0 0 5px var(--accent-soft)}
@@ -88,8 +88,8 @@ i.p{background:var(--accent)}
 .dc .pct{color:var(--pink-deep)}
 .new{background:var(--pink-deep)}
 .dot,.noti i{background:var(--pink-deep)}
-.benok{background:var(--pink-soft);color:#8A2D4B}
-.benrow.ok b{color:#B23A62}
+.benok{background:var(--pink-soft);color:#862D4D}
+.benrow.ok b{color:#A1365C}
 .cal-g button.wed:not(.on){color:var(--pink-deep)}
 i.e{background:var(--pink-deep)} /* 기록 달력 범례: 마감 */
 
@@ -97,21 +97,21 @@ i.e{background:var(--pink-deep)} /* 기록 달력 범례: 마감 */
 .rv-sum{background:linear-gradient(135deg,var(--gold-soft),#FFF8EC)}
 .receipt{background:#fff;border-color:var(--line);box-shadow:0 6px 18px rgba(var(--sh),.07)}
 .receipt::after{background:radial-gradient(circle at 6px 0,transparent 6px,#fff 6.5px) 0 0/12px 8px repeat-x}
-.rc-rule{border-top-color:#CBD3E3}
-.dr-b.priv{background:#F7F9FE}
+.rc-rule{border-top-color:#CCD6D0}
+.dr-b.priv{background:#F6FAF7}
 
 /* 올리브·숲색으로 박혀 있던 값 */
-.rv-vf{background:var(--accent-soft);color:#1E4FB0}
+.rv-vf{background:var(--accent-soft);color:#22603C}
 .rv-vf.tk{background:var(--ink);color:#fff}
-.rv-vf.hid{background:var(--red-soft);color:#9A2F52}
+.rv-vf.hid{background:var(--red-soft);color:#862D4D}
 .vf-msg{background:var(--chip);color:var(--ink2)}
-.vf-msg.ok{background:var(--accent-soft);color:#1E4FB0}
+.vf-msg.ok{background:var(--accent-soft);color:#22603C}
 .status,.tag.grn{background:var(--green-soft);color:#24724D}
-.rva-sig .tag.red{background:var(--red-soft);color:#9A2F52}
+.rva-sig .tag.red{background:var(--red-soft);color:#862D4D}
 span.demo{border-color:var(--line)}
-.wallet{background:linear-gradient(135deg,#16213A 0%,#1E4FB0 60%,#2563D9 100%);box-shadow:0 8px 22px rgba(var(--sh),.24)}
-.rp-story{background:linear-gradient(160deg,#16213A,#2563D9)}
-.om-card canvas{background:#E3ECFF}
+.wallet{background:linear-gradient(135deg,#1A2620 0%,#22603C 60%,#2F7A4F 100%);box-shadow:0 8px 22px rgba(var(--sh),.24)}
+.rp-story{background:linear-gradient(160deg,#1A2620,#2F7A4F)}
+.om-card canvas{background:#E2F0E7}
 .cal-c.sel{outline-color:var(--accent)}
 
 /* 미리보기 표시 (Vercel 미리보기 주소에서만 보임) */
@@ -129,7 +129,7 @@ span.demo{border-color:var(--line)}
 .searchbar .demo{flex:none;font-size:11px;font-weight:600}
 .sb-ic{flex:none;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .topbar .round{width:52px;height:52px;flex:none;box-shadow:0 4px 16px rgba(var(--sh),.09),0 0 0 1px rgba(var(--sh),.04)}
-.topbar .round.pri{background:var(--accent);box-shadow:0 4px 14px rgba(37,99,217,.3)}
+.topbar .round.pri{background:var(--accent);box-shadow:0 4px 14px rgba(47,122,79,.3)}
 .topbar .round.pri svg{stroke:#fff}
 #cFilter{display:none} /* 상세 필터는 위 파란 원형 버튼으로 옮김 */
 .chip{height:38px;padding:0 14px}
@@ -302,7 +302,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 .pin .e{width:24px;height:24px;margin:0;box-shadow:none;font-size:12px}
 .pin .e .gb{right:-5px;bottom:-4px}
 /* 선택: 주색 알약 + 흰 글자 + 아래 꼬리 */
-.pin.sel .p{background:var(--accent);color:#fff;padding:6px 14px 6px 6px;font-size:14px;box-shadow:0 6px 16px rgba(37,99,217,.32)}
+.pin.sel .p{background:var(--accent);color:#fff;padding:6px 14px 6px 6px;font-size:14px;box-shadow:0 6px 16px rgba(47,122,79,.32)}
 .pin.sel .p::after{content:"";position:absolute;left:50%;bottom:-4px;width:10px;height:10px;background:var(--accent);transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0}
 .pin.sel .e{width:28px;height:28px;box-shadow:0 0 0 2px #fff}
 /* 혜택 적용가: 강조색(핑크) 알약 */
@@ -311,7 +311,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 /* 꼬리표: 꼭 알아야 할 상태만, 작은 흰 알약으로 */
 .pin .s{margin-top:4px;padding:2px 7px;border:0;border-radius:999px;background:#fff;color:var(--ink2);font:600 10.5px/1.2 var(--f);box-shadow:0 1px 4px rgba(var(--sh),.14)}
 .pin.sel .s{margin-top:8px}
-.pin .s.ben{background:var(--pink-soft);color:#9A2F52}
+.pin .s.ben{background:var(--pink-soft);color:#862D4D}
 .pin .s.hot{background:#fff;color:var(--pink-deep)}
 /* 여러 곳 묶음 핀: 흰 알약 + 연파랑 원 안의 + */
 .pin.cluster .p{font-size:13px}
