@@ -17,7 +17,7 @@
   --pink:#FAD3E1; --pink-ink:#1A2620; --pink-deep:#B43C67; --pink-soft:#FDE6EE;
   /* 가격 단계·문화 종류: 시안의 연한 톤 */
   --grn:#B43C67; /* 아낀 금액 등 혜택 숫자 */
-  --green:#3E9A6B; --green-soft:#E3F3EC;
+  --green:#2A9AA6; --green-soft:#DDF1F3; /* 무료: 청록(주색 그린과 구분) */
   --gold:#D9A15A; --gold-soft:#FFF0D9;
   --blue:#7C6CF0; --blue-soft:#E6E1FF;
   --red:#E06C8E; --red-soft:#FDE6EE;
@@ -106,7 +106,7 @@ i.e{background:var(--pink-deep)} /* 기록 달력 범례: 마감 */
 .rv-vf.hid{background:var(--red-soft);color:#862D4D}
 .vf-msg{background:var(--chip);color:var(--ink2)}
 .vf-msg.ok{background:var(--accent-soft);color:#22603C}
-.status,.tag.grn{background:var(--green-soft);color:#24724D}
+.status,.tag.grn{background:var(--green-soft);color:#16656E}
 .rva-sig .tag.red{background:var(--red-soft);color:#862D4D}
 span.demo{border-color:var(--line)}
 .wallet{background:linear-gradient(135deg,#1A2620 0%,#22603C 60%,#2F7A4F 100%);box-shadow:0 8px 22px rgba(var(--sh),.24)}
