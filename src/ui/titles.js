@@ -89,7 +89,7 @@
     arch: "M14 88 V46 A36 36 0 0 1 86 46 V88 Q86 93 81 93 H19 Q14 93 14 88Z",
   };
   /* 최고 칭호 '가문의 영광' 전용 그림: 앱 로고 캐릭터(그린 핀 + 핑크 왕관 + 웃는 얼굴, A-4w) */
-  const GAMUN_ART = '<g transform="translate(21.5 21) scale(.475)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#FAD3E1" stroke="#B43C67" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#fff"/><circle cx="70" cy="54" r="4.8" fill="#fff"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>';
+  const GAMUN_ART = '<g transform="translate(21.5 21) scale(.475)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#F8D5E2" stroke="#AE4269" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#fff"/><circle cx="70" cy="54" r="4.8" fill="#fff"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>';
   const TH_SHAPE = { save: "circle", genre: "hex", steady: "shield", space: "stamp", own: "arch" };
   const METAL = {
     pewter: { g: ["#E9E5DC", "#B3AC9E", "#8B8476"], enamel: "#F5EEE3", ink: "#8B8476" },
