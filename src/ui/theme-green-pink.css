@@ -1,7 +1,7 @@
 /* 디자인 미리보기: 그린 & 핑크 (8차 '3. 블루 & 핑크'에서 색 테마만 교체)
    범위 A: 색·버튼 모양·폰트·카드 스타일만 바꾼다. 배치·크기·기능은 그대로.
    이 파일을 index.html에서 빼면 원래 디자인으로 돌아간다.
-   역할 비율(대략): 흰색 60 : 주색(포레스트 그린 #2F7A4F) 25 : 강조색(핑크 #FAD3E1·혜택) 15 */
+   역할 비율(대략): 흰색 60 : 주색(포레스트 그린 #2F7A4F) 25 : 강조색(핑크 #F8D5E2·혜택) 15 */
 
 /* 제목: 주아체(배달의민족). 이 글꼴은 ○·‘’ 같은 기호가 빈 글자라 한글·영문·숫자·기본 기호만 쓰고 나머지는 Pretendard로 */
 @font-face{font-family:"BM JUA";src:url(/fonts/BMJUA.ttf) format("truetype");font-weight:400;font-display:swap;unicode-range:U+0020-007E,U+1100-11FF,U+3130-318F,U+AC00-D7A3,U+201C-201D}
@@ -13,14 +13,14 @@
   --paper:#FFFFFF; --bg:#FFFFFF;
   /* 주색 = 포레스트 그린 */
   --accent:#2F7A4F; --accent-soft:#E2F0E7;
-  /* 강조색 = 핑크(혜택, 사용자 지정 #FAD3E1) */
-  --pink:#FAD3E1; --pink-ink:#1A2620; --pink-deep:#B43C67; --pink-soft:#FDE6EE;
+  /* 강조색 = 핑크(혜택, 사용자 지정 #F8D5E2) */
+  --pink:#F8D5E2; --pink-ink:#1A2620; --pink-deep:#AE4269; --pink-soft:#FCE7EE;
   /* 가격 단계·문화 종류: 시안의 연한 톤 */
-  --grn:#B43C67; /* 아낀 금액 등 혜택 숫자 */
+  --grn:#AE4269; /* 아낀 금액 등 혜택 숫자 */
   --green:#0EA0E8; --green-soft:#DDF1FC; /* 무료: 선명한 하늘색(주색 그린·혜택 핑크·가격 단계 골드/보라와 구분) */
   --gold:#D9A15A; --gold-soft:#FFF0D9;
   --blue:#7C6CF0; --blue-soft:#E6E1FF;
-  --red:#E06C8E; --red-soft:#FDE6EE;
+  --red:#DA7290; --red-soft:#FCE7EE;
   --map-land:#F0F1EE; --map-park:#DCE6D6; --map-water:#D6E0EA;
   --f-title:"BM JUA","Pretendard","Noto Sans KR",sans-serif; /* 제목 전용 */
   --f2:"Wanted Sans","Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
@@ -28,7 +28,7 @@
 }
 
 /* 바탕: 아주 연한 그린 + 핑크 */
-body{background:radial-gradient(circle at 20% 10%,#E4F1E8,transparent 50%),radial-gradient(circle at 85% 90%,#FCEAF1,transparent 45%),var(--outer)}
+body{background:radial-gradient(circle at 20% 10%,#E4F1E8,transparent 50%),radial-gradient(circle at 85% 90%,#FBEBF1,transparent 45%),var(--outer)}
 .head{background:linear-gradient(var(--paper) 72%,rgba(255,255,255,0))}
 .cl-bar{background:linear-gradient(rgba(255,255,255,0),var(--bg) 30%)}
 
@@ -88,8 +88,8 @@ i.p{background:var(--accent)}
 .dc .pct{color:var(--pink-deep)}
 .new{background:var(--pink-deep)}
 .dot,.noti i{background:var(--pink-deep)}
-.benok{background:var(--pink-soft);color:#862D4D}
-.benrow.ok b{color:#A1365C}
+.benok{background:var(--pink-soft);color:#82314E}
+.benrow.ok b{color:#9C3B5E}
 .cal-g button.wed:not(.on){color:var(--pink-deep)}
 i.e{background:var(--pink-deep)} /* 기록 달력 범례: 마감 */
 
@@ -103,11 +103,11 @@ i.e{background:var(--pink-deep)} /* 기록 달력 범례: 마감 */
 /* 올리브·숲색으로 박혀 있던 값 */
 .rv-vf{background:var(--accent-soft);color:#22603C}
 .rv-vf.tk{background:var(--ink);color:#fff}
-.rv-vf.hid{background:var(--red-soft);color:#862D4D}
+.rv-vf.hid{background:var(--red-soft);color:#82314E}
 .vf-msg{background:var(--chip);color:var(--ink2)}
 .vf-msg.ok{background:var(--accent-soft);color:#22603C}
 .status,.tag.grn{background:var(--green-soft);color:#0B5E8E}
-.rva-sig .tag.red{background:var(--red-soft);color:#862D4D}
+.rva-sig .tag.red{background:var(--red-soft);color:#82314E}
 span.demo{border-color:var(--line)}
 .wallet{background:linear-gradient(135deg,#1A2620 0%,#22603C 60%,#2F7A4F 100%);box-shadow:0 8px 22px rgba(var(--sh),.24)}
 .rp-story{background:linear-gradient(160deg,#1A2620,#2F7A4F)}
@@ -311,7 +311,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 /* 꼬리표: 꼭 알아야 할 상태만, 작은 흰 알약으로 */
 .pin .s{margin-top:4px;padding:2px 7px;border:0;border-radius:999px;background:#fff;color:var(--ink2);font:600 10.5px/1.2 var(--f);box-shadow:0 1px 4px rgba(var(--sh),.14)}
 .pin.sel .s{margin-top:8px}
-.pin .s.ben{background:var(--pink-soft);color:#862D4D}
+.pin .s.ben{background:var(--pink-soft);color:#82314E}
 .pin .s.hot{background:#fff;color:var(--pink-deep)}
 /* 여러 곳 묶음 핀: 흰 알약 + 연파랑 원 안의 + */
 .pin.cluster .p{font-size:13px}

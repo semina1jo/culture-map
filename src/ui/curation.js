@@ -331,8 +331,8 @@
 .cu-col img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cu-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,32,16,.1) 0%,rgba(20,32,16,.55) 45%,rgba(20,32,16,.95) 100%)}
 .cu-hb{position:absolute;left:18px;right:18px;bottom:16px;display:flex;flex-direction:column;gap:7px}
-.cu-hb b{font-size:20px;line-height:1.3;font-weight:900;letter-spacing:-.03em;word-break:keep-all}.cu-hb small{font-size:13px;color:#D6DED9}.cu-hb small b{font-size:13px;color:#FAD3E1}
-.cu-tag{align-self:flex-start;font-style:normal;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;background:#FAD3E1;color:#1A2620;font-size:12px;font-weight:800}
+.cu-hb b{font-size:20px;line-height:1.3;font-weight:900;letter-spacing:-.03em;word-break:keep-all}.cu-hb small{font-size:13px;color:#D6DED9}.cu-hb small b{font-size:13px;color:#F8D5E2}
+.cu-tag{align-self:flex-start;font-style:normal;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;background:#F8D5E2;color:#1A2620;font-size:12px;font-weight:800}
 .cu-tag svg,.cu-note svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .cu-hero:not(.first) .cu-tag{background:#fff}
 .cu-pg{position:absolute;right:12px;top:12px;font-style:normal;height:22px;padding:0 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center}
@@ -353,7 +353,7 @@
 .cu-fb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:34px 11px 11px;box-sizing:border-box}
 .cu-fb b{font-size:15px;line-height:1.25;font-weight:900;letter-spacing:-.03em;word-break:keep-all;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}.cu-fb small{font-size:10px;font-weight:700;opacity:.85}
 .cu-lph .cu-fb{padding:12px 14px;justify-content:flex-end}.cu-lph .cu-fb small{display:none}
-.cu-dd{position:absolute;left:8px;top:8px;z-index:1;font-style:normal;height:22px;padding:0 8px;border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center}.cu-dd.hot{background:#B43C67}
+.cu-dd{position:absolute;left:8px;top:8px;z-index:1;font-style:normal;height:22px;padding:0 8px;border-radius:7px;background:var(--ink);color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center}.cu-dd.hot{background:#AE4269}
 .cu-tt{font-size:14px;font-weight:700;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}.cu-tt.one{-webkit-line-clamp:1;display:-webkit-box}
 .cu-mt{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cu-mt.st{display:flex;align-items:center;gap:4px}
 .cu-mt.st svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -365,16 +365,16 @@
 .cu-gugrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:360px;margin:0 auto}
 .cu-gt{aspect-ratio:1;border:0;border-radius:12px;background:#F5F9F6;color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font:inherit;line-height:1.15}
 .cu-gt b{font-size:12.5px;font-weight:700}.cu-gt small{font-size:11px;font-weight:800}
-.cu-gt.empty{background:none}.cu-gt.l1{background:#FEF1F6;color:#862D4D}.cu-gt.l2{background:#FAD3E1;color:#6B243D}.cu-gt.l3{background:#EC93B3;color:#4D192C}
+.cu-gt.empty{background:none}.cu-gt.l1{background:#FDF2F6;color:#82314E}.cu-gt.l2{background:#F8D5E2;color:#67283E}.cu-gt.l3{background:#E897B4;color:#4A1C2D}
 .cu-gt.sel{background:var(--ink);color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}.cu-gt.sel b,.cu-gt.l3 b{font-weight:800}
 .cu-guline{display:flex;align-items:center;gap:6px;margin:12px 4px 0;font-size:13px;color:var(--ink2)}.cu-guline b{color:var(--ink)}
-.cu-guline svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--pink-deep,#B43C67);stroke-width:2.2;stroke-linejoin:round}
+.cu-guline svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--pink-deep,#AE4269);stroke-width:2.2;stroke-linejoin:round}
 .cu-link{border:0;background:none;padding:0;font:inherit;font-weight:800;color:#22603C;text-decoration:underline;text-underline-offset:2px}
 .cu-empty{font-size:13px;color:var(--ink2);margin:12px 2px 0}
-.cu-banner{width:100%;display:flex;align-items:center;gap:14px;padding:18px;border:0;border-radius:18px;background:#FDE6EE;text-align:left;color:var(--ink)}
+.cu-banner{width:100%;display:flex;align-items:center;gap:14px;padding:18px;border:0;border-radius:18px;background:#FCE7EE;text-align:left;color:var(--ink)}
 .cu-tk{flex:none;width:74px;height:86px;border-radius:10px;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:rotate(-5deg)}
-.cu-tk small{font-size:11px;font-weight:700;color:#FAD3E1}.cu-tk b{font-size:24px;font-weight:900;line-height:1}
-.cu-bt{flex:1;display:flex;flex-direction:column;gap:4px}.cu-bt small{font-size:12px;font-weight:800;color:#A1365C}.cu-bt b{font-size:16px;font-weight:900;line-height:1.35}
+.cu-tk small{font-size:11px;font-weight:700;color:#F8D5E2}.cu-tk b{font-size:24px;font-weight:900;line-height:1}
+.cu-bt{flex:1;display:flex;flex-direction:column;gap:4px}.cu-bt small{font-size:12px;font-weight:800;color:#9C3B5E}.cu-bt b{font-size:16px;font-weight:900;line-height:1.35}
 .cu-note{display:flex;gap:6px;margin:22px 2px 0;font-size:12px;line-height:1.5;color:var(--ink2)}.cu-note svg{margin-top:3px;flex:none}
 .nav button svg .g{fill:none}.nav button[aria-current="page"] svg .g{fill:var(--accent-soft)}
 /* ===== 8차 시안 탐색 화면 레이아웃 (디자인 미리보기 브랜치) ===== */
@@ -401,7 +401,7 @@
 .cu-h2go{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;display:grid;place-items:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .cu-h2go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .cu-chip{min-height:48px;justify-content:flex-start;gap:6px;padding:0 6px;border:0;border-radius:18px;font-size:12.5px;font-weight:600}
-.cu-chip.t1{background:#DDEDE2}.cu-chip.t2{background:#FFF0D9}.cu-chip.t3{background:#E3F3EC}.cu-chip.t4{background:#FDE6EE}.cu-chip.t5{background:#E6E1FF}.cu-chip.t6{background:#EEF0F5}
+.cu-chip.t1{background:#DDEDE2}.cu-chip.t2{background:#FFF0D9}.cu-chip.t3{background:#E3F3EC}.cu-chip.t4{background:#FCE7EE}.cu-chip.t5{background:#E6E1FF}.cu-chip.t6{background:#EEF0F5}
 .cu-ci{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal}
 .cu-chip .cu-ci svg{width:16px;height:16px;stroke:var(--ink);stroke-width:2}
 .cu-chip span{min-width:0;white-space:normal;line-height:1.2;text-align:left;word-break:keep-all}
@@ -412,7 +412,7 @@
 .cu-ph .cu-fb{padding:12px 12px 10px;justify-content:flex-end}.cu-ph .cu-fb b{font-size:13.5px;-webkit-line-clamp:3}.cu-ph .cu-fb small{display:none}
 .cu-pc .cu-tt{font-size:14px;font-weight:600;-webkit-line-clamp:1}
 .cu-pr{font-family:var(--f2,var(--f));font-size:15px;font-weight:700;color:var(--ink)}
-.cu-dd{border-radius:999px;height:22px;font-size:11px;font-weight:700;background:var(--pink,#FAD3E1);color:var(--ink)}.cu-dd.hot{background:#B43C67;color:#fff}
+.cu-dd{border-radius:999px;height:22px;font-size:11px;font-weight:700;background:var(--pink,#F8D5E2);color:var(--ink)}.cu-dd.hot{background:#AE4269;color:#fff}
 .cu-gumap{border-radius:24px}
 /* 목록 격자 카드: 제목은 늘 두 줄 자리, 장소·기간 한 줄, 가격은 맨 아래 같은 높이 (글자 수와 상관없이 줄 맞춤) */
 .cu-grid{align-items:stretch}
@@ -428,10 +428,10 @@
 /* 작은 화살표 버튼도 손가락으로 누르기 쉽게(보이는 크기는 그대로, 누르는 영역 44px) */
 .cu-more{position:relative}
 .cu-more::after{content:"";position:absolute;inset:-8px}
-.cu-ratio{color:var(--pink-deep,#B43C67)}
-.cu-guline .cu-link{color:#A1365C}
+.cu-ratio{color:var(--pink-deep,#AE4269)}
+.cu-guline .cu-link{color:#9C3B5E}
 .cu-gt{background:#F8F6F7}
-.cu-gt.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--pink-deep,#B43C67)}`;
+.cu-gt.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--pink-deep,#AE4269)}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   /* ---------- 오늘의 큐레이션 카드 자동 넘김 (2026-11-27) ----------
