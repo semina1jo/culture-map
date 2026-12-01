@@ -630,7 +630,8 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .om-chips button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#FFFAF3;font-weight:600}
 .om-chips button:disabled{opacity:.4}
 .om-bot{position:sticky;bottom:-22px;background:#fff;padding:12px 0 22px;margin:10px 0 -22px;box-shadow:0 -8px 12px -10px rgba(31,43,34,.18)}
-.om-share{width:100%;height:52px;border-radius:14px;border:0;background:#6F8F2E;color:#fff;font-size:17px;font-weight:700}
+.om-bot{display:flex;gap:8px}.om-save{flex:0 0 34%;height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-weight:700}
+.om-share{flex:1;width:100%;height:52px;border-radius:14px;border:0;background:#6F8F2E;color:#fff;font-size:17px;font-weight:700}
 /* 기록 탭 */
 .seg2.seg3{grid-template-columns:repeat(3,1fr)}
 .seg2 button{border:0;background:none;border-radius:10px;padding:8px 0;font-weight:700;color:var(--ink2)}.seg2 button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -661,6 +662,10 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .dr-b blockquote{margin:6px 0 0;padding:2px 0 2px 10px;border-left:3px solid var(--accent);font-size:13px;color:var(--ink2);font-style:italic}
 .dr-phs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.dr-phs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .dr-omw{margin-top:8px}
+.dr-cl{display:flex;gap:6px;overflow-x:auto;padding:2px 0}
+.dr-card{flex:none;width:60px;aspect-ratio:9/16;border-radius:8px;border:1px solid var(--line);padding:0;overflow:hidden;background:var(--chip);display:grid;place-items:center}.dr-card img{width:100%;height:100%;object-fit:cover;display:block}
+.oc-img{display:flex;justify-content:center;margin:8px 0 4px}.oc-img img{width:min(100%,270px);aspect-ratio:9/16;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+#ocDel.danger{color:#B4233C;border-color:#B4233C}
 .st{margin-top:20px}.st-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.st-top h2{margin:0;font-size:17px}.st-top .seg2{margin:0;flex:0 0 150px}.st-top .seg2 button{padding:6px 0;font-size:12.5px}
 .st-card h3{align-items:baseline}.st-big{font-size:20px;color:var(--ink)}
 .st-g{display:grid;gap:7px;margin-top:6px}.st-gr{display:grid;grid-template-columns:86px 1fr 26px;align-items:center;gap:8px;font-size:12.5px}.st-gr b{text-align:right;font-variant-numeric:tabular-nums}
@@ -2926,7 +2931,7 @@ function receiptHTML(month){
 
 /* ===== 기록 탭: 달력(지난 기록 + 앞으로의 계획) + 그 달 영수증 ===== */
 const DIARY_KEY = "culturemap-diary-v1";
-function diary(){ try { const d = JSON.parse(localStorage.getItem(DIARY_KEY)) || {}; return {notes:d.notes||{}, plans:d.plans||{}, demo:d.demo||null}; } catch(_) { return {notes:{}, plans:{}, demo:null}; } }
+function diary(){ try { const d = JSON.parse(localStorage.getItem(DIARY_KEY)) || {}; return {notes:d.notes||{}, plans:d.plans||{}, cards:d.cards||{}, demo:d.demo||null}; } catch(_) { return {notes:{}, plans:{}, cards:{}, demo:null}; } }
 function saveDiary(d){ const prev = diary(); try { localStorage.setItem(DIARY_KEY, JSON.stringify(d)); syncDiaryDiff(prev, d); return true; } catch(_) { toast("저장 공간이 부족해요. 사진 크기를 줄이거나 지난 사진을 지워 주세요."); return false; } }
 /* ===== 기록(메모·사진·갈 날짜·영수증)을 로그인한 계정에 저장 (2026-11-16)
    - 기기(localStorage)는 화면용 사본, 원본은 Supabase diary_entries
@@ -2946,10 +2951,12 @@ function diaryRemote(op, ...args){
 const DP_URLS = new Map();
 const dpSrc = v => !v ? "" : String(v).startsWith("dp:") ? (DP_URLS.get(v) || "") : v;
 const noteRefs = n => n ? [n.photo, ...(n.extras || [])].filter(Boolean) : [];
+/* 내가 만든 오문완 카드(2026-12-01): cards['날짜|행사id|카드id'] = {photo, at}. 이미지는 비공개 저장소(dp:)에 보관 */
+const diaryRefs = d => [...Object.values(d.notes).flatMap(noteRefs), ...Object.values(d.cards || {}).map(c => c.photo).filter(Boolean)];
 let dpSigning = null;
 async function signDiaryPhotos(force){
   const ds = window.dataService; if (!ds?.diary?.sign || !diaryOn()) return;
-  const refs = Object.values(diary().notes).flatMap(noteRefs).filter(r => String(r).startsWith("dp:") && (force || !DP_URLS.has(r)));
+  const refs = diaryRefs(diary()).filter(r => String(r).startsWith("dp:") && (force || !DP_URLS.has(r)));
   if (!refs.length) return;
   if (dpSigning) return dpSigning;
   dpSigning = ds.diary.sign(refs).then(res => { if (res?.ok) Object.entries(res.value || {}).forEach(([k, v]) => DP_URLS.set(k, v)); if (S.tab === "record") renderPage(); }).finally(() => { dpSigning = null; });
@@ -2959,24 +2966,30 @@ setInterval(() => signDiaryPhotos(true), 5 * 3600e3); // 서명 주소가 끝나
 /* 비공개 리뷰 한 건: memo(나만의 영감) · photo(대표 사진, 달력에 표시) · quote(인용구) · extras(팜플렛·추가 사진) */
 const noteRow = (key, n) => ({kind:"note", key, date:key.split("|")[0], memo:n.memo || null, photo_url:n.photo || null,
   data: n.quote || (n.extras && n.extras.length) ? {quote:n.quote || "", extras:n.extras || []} : null});
+const cardRow = (key, c) => ({kind:"card", key, date:key.split("|")[0], memo:null, photo_url:c.photo || null, data:{at:c.at || 0}});
 function syncDiaryDiff(prev, next){
   if (!diaryOn()) return;
   const changed = Object.entries(next.notes).filter(([k, n]) => JSON.stringify(prev.notes[k]) !== JSON.stringify(n));
   const gone = Object.keys(prev.notes).filter(k => !(k in next.notes));
   const plansChanged = Object.entries(next.plans).filter(([id, d]) => prev.plans[id] !== d);
   const plansGone = Object.keys(prev.plans).filter(id => !(id in next.plans));
-  if (changed.length || plansChanged.length) diaryRemote("push", [...changed.map(([k, n]) => noteRow(k, n)), ...plansChanged.map(([id, d]) => ({kind:"plan", key:id, date:d}))]).then(res => {
+  const pc = prev.cards || {}, nc = next.cards || {};
+  const cardsChanged = Object.entries(nc).filter(([k, c]) => JSON.stringify(pc[k]) !== JSON.stringify(c));
+  const cardsGone = Object.keys(pc).filter(k => !(k in nc));
+  if (changed.length || plansChanged.length || cardsChanged.length) diaryRemote("push", [...changed.map(([k, n]) => noteRow(k, n)), ...plansChanged.map(([id, d]) => ({kind:"plan", key:id, date:d})), ...cardsChanged.map(([k, c]) => cardRow(k, c))]).then(res => {
     // 올린 사진은 기기 사본도 주소로 바꿔 저장 공간을 아낀다
     if (!res?.ok || !Array.isArray(res.value)) return;
     const d = diary(); let touched = false;
     res.value.filter(r => r.kind === "note" && r.photo_url && d.notes[r.key]?.photo?.startsWith("data:")).forEach(r => { DP_URLS.set(r.photo_url, d.notes[r.key].photo); d.notes[r.key].photo = r.photo_url; touched = true; });
+    res.value.filter(r => r.kind === "card" && r.photo_url && d.cards[r.key]?.photo?.startsWith("data:")).forEach(r => { DP_URLS.set(r.photo_url, d.cards[r.key].photo); d.cards[r.key].photo = r.photo_url; touched = true; });
     res.value.filter(r => r.kind === "note" && r.data?.extras?.length && d.notes[r.key]?.extras?.some(x => String(x).startsWith("data:"))).forEach(r => { r.data.extras.forEach((ref, i) => { const old = d.notes[r.key].extras[i]; if (String(old).startsWith("data:")) DP_URLS.set(ref, old); }); d.notes[r.key].extras = r.data.extras; touched = true; });
     if (touched) try { localStorage.setItem(DIARY_KEY, JSON.stringify(d)); } catch(_) {}
   });
   if (gone.length) diaryRemote("remove", "note", gone);
-  // 기록에서 빠진 비공개 사진은 저장소에서도 지운다
-  const keep = new Set(Object.values(next.notes).flatMap(noteRefs));
-  const dropped = Object.values(prev.notes).flatMap(noteRefs).filter(r => String(r).startsWith("dp:") && !keep.has(r));
+  if (cardsGone.length) diaryRemote("remove", "card", cardsGone);
+  // 기록에서 빠진 비공개 사진(카드 이미지 포함)은 저장소에서도 지운다
+  const keep = new Set(diaryRefs(next));
+  const dropped = diaryRefs(prev).filter(r => String(r).startsWith("dp:") && !keep.has(r));
   if (dropped.length) window.dataService.diary.removeFiles?.(dropped);
   if (plansGone.length) diaryRemote("remove", "plan", plansGone);
 }
@@ -2984,7 +2997,7 @@ let diarySyncing = false;
 async function syncDiaryFromServer(){
   const ds = window.dataService; if (!ds?.diary || diarySyncing) return;
   const owner = (() => { try { return localStorage.getItem(DIARY_OWNER_KEY); } catch(_) { return null; } })();
-  const wipe = () => { try { const d = diary(); localStorage.setItem(DIARY_KEY, JSON.stringify({notes:{}, plans:{}, demo:d.demo})); localStorage.removeItem(RECEIPT_KEY); localStorage.removeItem(DIARY_OWNER_KEY); } catch(_) {} };
+  const wipe = () => { try { const d = diary(); localStorage.setItem(DIARY_KEY, JSON.stringify({notes:{}, plans:{}, cards:{}, demo:d.demo})); localStorage.removeItem(RECEIPT_KEY); localStorage.removeItem(DIARY_OWNER_KEY); } catch(_) {} };
   if (!diaryOn()) { if (owner && ds.account().isGuest) { wipe(); if (S.tab === "record") renderPage(); } return; }
   const uid = ds.userId();
   diarySyncing = true;
@@ -2992,7 +3005,7 @@ async function syncDiaryFromServer(){
     if (owner && owner !== uid) wipe();
     const res = await ds.diary.pull(); if (!res?.ok) return;
     const rows = res.value || [], local = diary(), receipts = receiptLog();
-    const remote = { note: new Map(), plan: new Map(), receipt: new Map() };
+    const remote = { note: new Map(), plan: new Map(), receipt: new Map(), card: new Map() };
     rows.forEach(r => remote[r.kind]?.set(r.key, r));
     // 이 기기에만 있는 기록은 계정으로 올린다 — 게스트 때 쓴 기록(아직 어느 계정에도 안 올라간 것)만.
     // 이미 이 계정과 맞춘 기기라면 서버가 원본이라, 서버에 없는 기록은 다른 기기·관리자가 지운 것으로 본다
@@ -3000,17 +3013,20 @@ async function syncDiaryFromServer(){
     if (!owner) {
       Object.entries(local.notes).forEach(([k, n]) => { if (!remote.note.has(k) && !(local.demo && k === `${local.demo.date}|${local.demo.id}`)) up.push(noteRow(k, n)); });
       Object.entries(local.plans).forEach(([id, d]) => { if (!remote.plan.has(id)) up.push({kind:"plan", key:id, date:d}); });
+      Object.entries(local.cards).forEach(([k, c]) => { if (!remote.card.has(k)) up.push(cardRow(k, c)); });
       Object.entries(receipts).forEach(([k, r]) => { if (!remote.receipt.has(k)) up.push({kind:"receipt", key:k, date:r.date, data:r}); });
     }
     const pushed = up.length ? await ds.diary.push(up) : null;
     const fresh = Boolean(owner); // 이미 계정과 맞춘 적이 있으면 서버 기준으로 새로 채운다
     const cur = diary(), demoKey = cur.demo ? `${cur.demo.date}|${cur.demo.id}` : null;
-    const d = fresh ? {notes: demoKey && cur.notes[demoKey] ? {[demoKey]: cur.notes[demoKey]} : {}, plans:{}, demo:cur.demo} : cur, log = fresh ? {} : receiptLog();
+    const d = fresh ? {notes: demoKey && cur.notes[demoKey] ? {[demoKey]: cur.notes[demoKey]} : {}, plans:{}, cards:{}, demo:cur.demo} : cur, log = fresh ? {} : receiptLog();
     remote.note.forEach((r, k) => { d.notes[k] = {...(r.memo ? {memo:r.memo} : {}), ...(r.photo_url ? {photo:r.photo_url} : {}), ...(r.data?.quote ? {quote:r.data.quote} : {}), ...(r.data?.extras?.length ? {extras:r.data.extras} : {})}; });
     remote.plan.forEach((r, k) => { d.plans[k] = r.date; });
+    remote.card.forEach((r, k) => { if (r.photo_url) d.cards[k] = {photo:r.photo_url, at:r.data?.at || 0}; });
     remote.receipt.forEach((r, k) => { if (r.data) log[k] = r.data; });
     (pushed?.value || []).filter(r => r.kind === "note" && r.photo_url && d.notes[r.key]).forEach(r => { const old = local.notes[r.key]?.photo; if (old && String(old).startsWith("data:")) DP_URLS.set(r.photo_url, old); d.notes[r.key].photo = r.photo_url; });
     (pushed?.value || []).filter(r => r.kind === "note" && r.data?.extras?.length && d.notes[r.key]).forEach(r => { d.notes[r.key].extras = r.data.extras; });
+    (pushed?.value || []).filter(r => r.kind === "card" && r.photo_url && d.cards[r.key]).forEach(r => { const old = local.cards[r.key]?.photo; if (old && String(old).startsWith("data:")) DP_URLS.set(r.photo_url, old); d.cards[r.key].photo = r.photo_url; });
     localStorage.setItem(DIARY_KEY, JSON.stringify(d));
     localStorage.setItem(RECEIPT_KEY, JSON.stringify(log));
     localStorage.setItem(DIARY_OWNER_KEY, uid);
@@ -3372,7 +3388,7 @@ function omwSheet(id, date, opts = {}){
     </div>
     <div class="om-sec"><div class="om-lb">크게 보일 숫자</div><div class="om-grp big" role="group" aria-label="크게 보일 숫자" id="omBig"></div></div>
     <div class="om-sec"><div class="om-lb2"><span>함께 넣을 항목 <small id="omWhich"></small></span><button type="button" id="omReset">기본값으로</button></div><div class="om-chips" id="omChips"></div></div>
-    <div class="om-bot"><button class="om-share" id="omShare">스토리에 공유</button></div>
+    <div class="om-bot"><button class="om-save" id="omSave">기록에 저장</button><button class="om-share" id="omShare">스토리에 공유</button></div>
   </div>`);
   const cv = $("#omC"); let drawing = Promise.resolve(), dirty = false;
   const syncInk = () => { const inkB = $("#omInk"); if (!inkB) return; inkB.setAttribute("aria-label", `${P.dark ? "글자를 밝게" : "글자를 어둡게"}${P.inkAuto ? " (지금은 사진 밝기로 자동)" : ""}`); inkB.classList.toggle("light", !P.dark); inkB.classList.toggle("auto", Boolean(P.inkAuto)); };
@@ -3400,7 +3416,23 @@ function omwSheet(id, date, opts = {}){
   document.querySelectorAll("[data-omsrc]").forEach(b => b.onclick = () => { src = +b.dataset.omsrc === -1 ? null : cands[+b.dataset.omsrc]; markSrc(); redraw(); });
   $("#omF").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; try { src = await shrinkPhoto(f); markSrc(); redraw(); } catch(_) { toast("사진을 읽지 못했어요."); } };
   markSrc();
+  /* 만든 카드는 기록 탭에 보관(2026-12-01). 이 화면에서 처음 저장하면 새 카드, 고친 뒤 다시 저장하면 같은 카드를 덮어쓴다 */
+  const cardKey = `${date}|${id}|${Date.now().toString(36)}`;
+  let savedSig = null;
+  const sigNow = () => JSON.stringify([P.pos, P.align, P.dark, P.big, P.on, src]);
+  const saveCard = async (quiet) => {
+    await drawing;
+    if (savedSig === sigNow()) { if (!quiet) toast("이미 기록에 저장된 카드예요."); return true; }
+    let photo; try { const t = document.createElement("canvas"); t.width = 720; t.height = 1280; t.getContext("2d").drawImage(cv, 0, 0, 720, 1280); photo = t.toDataURL("image/jpeg", 0.85); } catch(_) { if (!quiet) toast("이 사진으로는 카드를 저장할 수 없어요. 다른 사진을 골라 주세요."); return false; }
+    const d = diary(), had = Boolean(d.cards[cardKey]); d.cards[cardKey] = {photo, at: Date.now()};
+    if (!saveDiary(d)) return false;
+    savedSig = sigNow();
+    if (!quiet) toast(had ? "기록에 저장한 카드를 고쳤어요." : "기록 탭에 카드를 저장했어요.");
+    return true;
+  };
+  $("#omSave").onclick = () => saveCard(false);
   $("#omShare").onclick = async () => {
+    await saveCard(true); // 공유한 카드도 기록에 남는다
     try { localStorage.setItem(OMW_KEY, JSON.stringify({pos:P.pos, align:P.align, big:P.big, on:P.on})); } catch(_) {} // 다음엔 이 조합으로 시작
     if (window.titleApi) window.titleApi.countShare(); // 칭호 '문화 영업사원'
     await drawing;
@@ -3414,6 +3446,32 @@ function omwSheet(id, date, opts = {}){
     $("#omsX").onclick = $("#omsDone").onclick = back;
   };
   draw();
+}
+
+/* 기록 탭에 보관한 오문완 카드 (2026-12-01) */
+const cardsOf = (date, id) => Object.entries(diary().cards).filter(([k]) => k.startsWith(`${date}|${id}|`)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+function omwCardSheet(key){
+  const c = diary().cards[key]; if (!c) return;
+  const [date, id] = key.split("|"), it = findAny(id), src = dpSrc(c.photo);
+  const back = () => { closeSheet(); renderPage(); };
+  let armed = false;
+  sheet(`<div class="sh-h"><h2>오문완 카드</h2><button class="x" id="ocX" aria-label="닫기">${ico.x}</button></div>
+    <p class="note">${esc(it?.name || "")} · ${Number(date.slice(5,7))}월 ${Number(date.slice(8))}일${c.at && kstDate(new Date(c.at).toISOString()) !== date ? ` · ${new Date(c.at).getMonth() + 1}월 ${new Date(c.at).getDate()}일에 만듦` : ""}</p>
+    <div class="oc-img">${src ? `<img src="${esc(src)}" alt="오문완 카드">` : '<p class="note">카드를 불러오는 중이에요. 잠시 후 다시 열어 주세요.</p>'}</div>
+    <div class="acts"><button class="out" id="ocDel">삭제</button><button class="blk" id="ocShare" ${src ? "" : "disabled"}>다시 공유</button></div>`);
+  $("#ocX").onclick = back;
+  $("#ocDel").onclick = () => {
+    if (!armed) { armed = true; $("#ocDel").textContent = "한 번 더 누르면 삭제"; $("#ocDel").classList.add("danger"); return; }
+    const d = diary(); delete d.cards[key]; saveDiary(d); toast("카드를 삭제했어요."); back();
+  };
+  $("#ocShare").onclick = async () => {
+    const name = `omw-${date}.jpg`;
+    try {
+      const blob = await (await fetch(src)).blob(), file = new File([blob], name, {type: blob.type || "image/jpeg"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); if (window.titleApi) window.titleApi.countShare(); return; }
+    } catch(e) { if (e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = src; a.download = name; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+  };
 }
 
 /* ---------- 기록 탭 ---------- */
@@ -3457,7 +3515,9 @@ function dayRecordHTML(date, x){
       ${hasPrivate(n) ? `${n.memo ? `<p class="dr-memo">${esc(n.memo)}</p>` : ""}${n.quote ? `<blockquote>${esc(n.quote)}</blockquote>` : ""}
         ${photos.length ? `<div class="dr-phs">${photos.map(p => dpSrc(p)).filter(Boolean).map(p => `<img src="${esc(p)}" alt="첨부 사진">`).join("")}</div>` : ""}`
       : '<p class="note">영감 · 인용구 · 팜플렛·사진을 남길 수 있어요.</p>'}</div>
-    <button class="out sm dr-omw" data-omw="${esc(x.id)}">📸 오문완 카드</button>
+    ${(() => { const cs = cardsOf(date, x.id); return cs.length ? `<div class="dr-b dr-cards"><div class="dr-l"><span>📸 내 오문완 카드 ${cs.length}장</span></div>
+      <div class="dr-cl">${cs.map(([k, c], i) => { const u = dpSrc(c.photo); return `<button class="dr-card" data-omwview="${esc(k)}" aria-label="오문완 카드 ${i + 1} 크게 보기">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : "<i>📸</i>"}</button>`; }).join("")}</div></div>` : ""; })()}
+    <button class="out sm dr-omw" data-omw="${esc(x.id)}">${cardsOf(date, x.id).length ? "＋ 오문완 카드 더 만들기" : "📸 오문완 카드 만들기"}</button>
   </article>`;
 }
 const wonN = n => `${Math.round(n || 0).toLocaleString()}원`; // 0원도 숫자로(통계용)
@@ -3583,6 +3643,7 @@ function recordPage(pg){
   pg.querySelectorAll("[data-recgo]").forEach(b => b.onclick = () => { S.recMonth = b.dataset.recgo.slice(0,7); S.recDay = b.dataset.recgo; S.recView = "cal"; re(); });
   pg.querySelectorAll("[data-memo]").forEach(b => b.onclick = () => privateSheet(S.recDay, b.dataset.memo));
   pg.querySelectorAll("[data-omw]").forEach(b => b.onclick = () => omwSheet(b.dataset.omw, S.recDay));
+  pg.querySelectorAll("[data-omwview]").forEach(b => b.onclick = () => omwCardSheet(b.dataset.omwview));
   pg.querySelectorAll("[data-rvnew]").forEach(b => b.onclick = () => reviewSheet(b.dataset.rvnew, {back: () => { closeSheet(); renderPage(); }}));
   pg.querySelectorAll("[data-rvedit2]").forEach(b => b.onclick = () => { const r = window.dataService.getMyReviews().find(x => x.id === b.dataset.rvedit2); if (r) reviewSheet(r.target_id, {edit:r, back: () => { closeSheet(); renderPage(); }}); });
   pg.querySelectorAll("[data-unplan]").forEach(b => b.onclick = () => { const d = diary(); delete d.plans[b.dataset.unplan]; saveDiary(d); toast("갈 날짜를 취소했어요."); re(); });

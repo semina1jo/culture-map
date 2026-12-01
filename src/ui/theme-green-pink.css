@@ -59,7 +59,7 @@ h1,h2,h3,.page h1,.sh-h h2,.card h3,.sec h3{font-family:var(--f-title);font-weig
 .plus{background:var(--accent);box-shadow:0 6px 16px rgba(47,122,79,.38)}
 .blk{background:var(--accent);border-color:var(--accent);border-radius:999px;box-shadow:0 3px 10px rgba(47,122,79,.24)}
 .blk.danger{background:var(--red);border-color:var(--red);box-shadow:none}
-.om-share{background:var(--accent);border-radius:999px}
+.om-share{background:var(--accent);border-radius:999px}.om-save{border-radius:999px}
 .om-chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
 .om-lb2 button{color:var(--accent)}
 :focus-visible{outline-color:var(--accent)}
