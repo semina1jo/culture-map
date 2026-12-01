@@ -3259,8 +3259,10 @@ function omwPrefs(){
   return {...OMW_DEFAULT, on:{...OMW_ON_DEFAULT}, last:false};
 }
 const DOW_KO = ["일","월","화","수","목","금","토"];
+/* 지도에서 내려간 행사(종료·삭제된 예시 등)도 기록에는 남아 있으니, 그날 기록에 저장된 이름·장르로 카드를 만든다 (2026-12-01) */
+const recItem = (id, date) => findAny(id) || (dayRecords(date.slice(0,7))[date] || []).find(r => r.id === id) || null;
 function omwData(id, date){
-  const it = findAny(id), rev = myReviewOn(id, date), month = date.slice(0,7);
+  const it = recItem(id, date), rev = myReviewOn(id, date), month = date.slice(0,7);
   const rows = receiptEntries(month), me = rows.find(r => r.id === id);
   const [y, m, d] = date.split("-").map(Number), n = noteOf(date, id);
   const gu = it ? eventGu(it) : null;
@@ -3370,7 +3372,7 @@ const OMW_ICO = {
   right:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 12h10M7 18h13"/></svg>'
 };
 function omwSheet(id, date, opts = {}){
-  const D = omwData(id, date); if (!D.it) return;
+  const D = omwData(id, date); if (!D.it) { toast("이 기록의 행사 정보를 찾지 못해 카드를 만들 수 없어요."); return; }
   const P = omwPrefs();
   // 아낀 돈이 0원인데 처음 여는 카드면, 큰 숫자를 n번째로 시작한다
   if (!P.last && P.big === "saved" && !D.saved) P.big = "nth";
@@ -3452,7 +3454,7 @@ function omwSheet(id, date, opts = {}){
 const cardsOf = (date, id) => Object.entries(diary().cards).filter(([k]) => k.startsWith(`${date}|${id}|`)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
 function omwCardSheet(key){
   const c = diary().cards[key]; if (!c) return;
-  const [date, id] = key.split("|"), it = findAny(id), src = dpSrc(c.photo);
+  const [date, id] = key.split("|"), it = recItem(id, date), src = dpSrc(c.photo);
   const back = () => { closeSheet(); renderPage(); };
   let armed = false;
   sheet(`<div class="sh-h"><h2>오문완 카드</h2><button class="x" id="ocX" aria-label="닫기">${ico.x}</button></div>
