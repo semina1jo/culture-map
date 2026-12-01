@@ -1442,7 +1442,12 @@ function renderMap(){
   }
   if (window.mapsService?.getMap()) applyView();
 }
+/* 새로고침해도 보던 탭에서 다시 열기 (2026-12-01). 브라우저 탭을 닫으면 지워지는 sessionStorage에 둔다. 관리자 화면은 admRestore가 따로 되살린다 */
+const TAB_KEY = "culturemap-tab", MAIN_TABS = ["map","cur","record","dogam","me"];
+try { const t = sessionStorage.getItem(TAB_KEY); if (MAIN_TABS.includes(t)) S.tab = t; } catch (_) {}
+let mapKick = S.tab !== "map"; // 다른 탭에서 시작하면 지도가 숨은 채로 만들어지니, 처음 보일 때 한 번 크기·중심을 다시 맞춘다
 function render(){
+  try { sessionStorage.setItem(TAB_KEY, MAIN_TABS.includes(S.tab) ? S.tab : "me"); } catch (_) {}
   refreshNotifications();
   $("#demoModeBadge").hidden = !S.demoMode;
   $("#notiDot").hidden = !S.notis.some(n => !n.read && !hideDemoNoti(n));
@@ -1451,6 +1456,7 @@ function render(){
   $("#head").hidden = !onMap; $("#mapUi").hidden = !onMap; $("#page").hidden = onMap; $("#map").hidden = !onMap;
   // 지도가 아닌 탭에서는 지도 핀을 다시 그리지 않는다 (지도로 돌아올 때 render가 다시 불림)
   if (onMap) { chips(); renderMap(); applyView(); } else renderPage();
+  if (onMap && mapKick && window.mapsService?.getMap()) { mapKick = false; const gm = window.mapsService.getMap(); requestAnimationFrame(() => { try { const c = gm.getCenter(); if (c) gm.setCenter(c); applyView(); } catch (_) {} }); }
 }
 
 /* 지도 제스처: 한 손가락/마우스 드래그 이동, 두 손가락 핀치·휠·더블클릭 확대 */
@@ -3977,7 +3983,7 @@ if (window.mapsService) {
 // 이미 위치 권한을 허용한 기기라면 들어오자마자 내 위치 점을 표시한다 (권한을 새로 묻지는 않음)
 try { navigator.permissions?.query({ name: "geolocation" }).then(p => { if (p.state === "granted") startWatch(); }).catch(() => {}); } catch (_) {}
 centerOn(500, 660, 0.72);
-setTimeout(() => { if(!S.noticeShown) toast("지도를 끌어서 움직이고, 두 손가락이나 휠로 확대해 보세요"); }, 300);
+setTimeout(() => { if(!S.noticeShown && S.tab === "map") toast("지도를 끌어서 움직이고, 두 손가락이나 휠로 확대해 보세요"); }, 300);
 
 document.addEventListener("change", ev => {
   if (ev.target.id !== "benSw") return;
