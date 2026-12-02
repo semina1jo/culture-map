@@ -37,7 +37,8 @@
     if (!wrap) {
       wrap = state.wrap = document.createElement("div"); wrap.className = "gd";
       // 어둡게 덮기: 큰 그림자 대신 사각형 4장(위·아래·왼쪽·오른쪽) + 강조 테두리. 그림자는 앱 안 브라우저에서 타원으로 잘려 보였다
-      wrap.innerHTML = '<i class="gd-dim t"></i><i class="gd-dim b"></i><i class="gd-dim l"></i><i class="gd-dim r"></i><i class="gd-ring"></i><div class="gd-bub" role="dialog" aria-live="polite"></div>';
+      // 덮개: 강조 영역만 구멍이 뚫린 도형 '한 장'(SVG, evenodd). 여러 장을 맞붙이면 경계에 1px 선이 생겼다
+      wrap.innerHTML = '<svg class="gd-dim" aria-hidden="true"><path fill-rule="evenodd"></path></svg><i class="gd-ring"></i><div class="gd-bub" role="dialog" aria-live="polite"></div>';
       app.appendChild(wrap);
       // 버튼을 눌러도 포커스 테두리·강조가 생기지 않게(앱 안 브라우저에서 타원이 번쩍이던 원인)
       wrap.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
@@ -48,22 +49,35 @@
         if (state.i < state.steps.length) render(state); else close(state, true);
       };
     }
-    const bub = wrap.querySelector(".gd-bub"), ring = wrap.querySelector(".gd-ring");
-    const [dt, db, dl, dr] = ["t", "b", "l", "r"].map(k => wrap.querySelector(".gd-dim." + k));
-    const modeChanged = state.lastFloat !== undefined && state.lastFloat !== !box;
-    state.lastFloat = !box;
-    wrap.classList.toggle("gd-snap", modeChanged || state.i === 0 && !state.moved);
-    if (box) {
-      // 강조 영역(화면 밖으로 삐져나가면 화면 안으로 자른다)
-      const L = Math.max(0, box.x - pad), T = Math.max(0, box.y - pad), R = Math.min(a.width, box.x + box.w + pad), B = Math.min(a.height, box.y + box.h + pad);
-      const set = (el, x, y, w, h) => { el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = `${Math.max(0, w)}px`; el.style.height = `${Math.max(0, h)}px`; };
-      set(dt, 0, 0, a.width, T); set(db, 0, B, a.width, a.height - B); set(dl, 0, T, L, B - T); set(dr, R, T, a.width - R, B - T);
-      set(ring, L, T, R - L, B - T); ring.style.opacity = "1";
-    } else {
-      // 가리킬 대상이 없으면(가운데 말풍선) 화면 전체를 한 장으로 덮는다
-      const set = (el, x, y, w, h) => { el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = `${w}px`; el.style.height = `${h}px`; };
-      set(dt, 0, 0, a.width, a.height); [db, dl, dr].forEach(el => set(el, 0, 0, 0, 0)); ring.style.opacity = "0";
-    }
+    const bub = wrap.querySelector(".gd-bub"), ring = wrap.querySelector(".gd-ring"), path = wrap.querySelector(".gd-dim path");
+    const W = Math.round(a.width), H = Math.round(a.height);
+    // 구멍(강조 영역): 정수 픽셀로, 화면 밖은 화면 안으로 자른다. 대상이 없으면 구멍 없음
+    const hole = box ? { L: Math.max(0, Math.round(box.x - pad)), T: Math.max(0, Math.round(box.y - pad)), R: Math.min(W, Math.round(box.x + box.w + pad)), B: Math.min(H, Math.round(box.y + box.h + pad)) } : null;
+    const draw = h => {
+      let d = `M0 0H${W}V${H}H0Z`;
+      if (h && h.R - h.L > 1 && h.B - h.T > 1) {
+        const r = Math.min(14, (h.R - h.L) / 2, (h.B - h.T) / 2);
+        d += `M${h.L + r} ${h.T}H${h.R - r}Q${h.R} ${h.T} ${h.R} ${h.T + r}V${h.B - r}Q${h.R} ${h.B} ${h.R - r} ${h.B}H${h.L + r}Q${h.L} ${h.B} ${h.L} ${h.B - r}V${h.T + r}Q${h.L} ${h.T} ${h.L + r} ${h.T}Z`;
+      }
+      path.setAttribute("d", d);
+      if (h) Object.assign(ring.style, { transform: `translate(${h.L}px, ${h.T}px)`, width: `${h.R - h.L}px`, height: `${h.B - h.T}px`, opacity: "1" });
+      else ring.style.opacity = "0";
+    };
+    wrap.querySelector(".gd-dim").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    // 다음 대상으로 옮길 때: 구멍을 짧게 미끄러뜨린다(구멍↔없음 전환은 바로)
+    cancelAnimationFrame(state.raf);
+    const from = state.hole;
+    if (from && hole && !reduceMo()) {
+      const t0 = performance.now(), dur = 280, ease = k => 1 - Math.pow(1 - k, 3);
+      const step = now => {
+        const k = ease(Math.min(1, (now - t0) / dur));
+        const mix = key => Math.round(from[key] + (hole[key] - from[key]) * k);
+        draw({ L: mix("L"), T: mix("T"), R: mix("R"), B: mix("B") });
+        if (k < 1) state.raf = requestAnimationFrame(step);
+      };
+      state.raf = requestAnimationFrame(step);
+    } else draw(hole);
+    state.hole = hole;
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
     bub.className = `gd-bub ${floating ? "mid" : below ? "down" : "up"}`;
     bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
@@ -72,8 +86,7 @@
       ${step.title ? `<b>${esc(step.title)}</b>` : ""}<p>${esc(step.text)}</p>
       <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
     if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
-    if (wrap.classList.contains("gd-snap")) requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove("gd-snap")));
-    state.moved = true;
+
     mark(step.key);
   }
   function close(state) {

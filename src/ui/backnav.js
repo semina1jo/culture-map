@@ -22,7 +22,12 @@
   }
   // 누른 동작이 화면을 다 바꾼 뒤(다음 순간)에 칸 수를 맞춘다
   document.addEventListener("click", ev => { if (ev.isTrusted) setTimeout(sync, 0); }, true);
+  // 뒤로가기로 한 단계 닫은 뒤 모자란 칸을 바로 채운다(터치 없이 깐 칸이라 크롬은 건너뛸 수 있지만, 그래도 앞의 칸에서 같은 처리가 이어진다)
+  function topUp() { const d = desired(); try { while (pushed < d) { history.pushState({ gmBack: pushed + 1 }, ""); pushed++; } } catch (_) {} }
+  // 접속 직후 아무것도 누르지 않았어도 첫 뒤로가기는 "한 번 더 누르면 나가요" 안내가 되도록 기본 칸을 깔아 둔다
+  if (!(history.state && history.state.gmBack)) topUp(); else pushed = history.state.gmBack;
 
+  let exiting = false;
   window.addEventListener("popstate", () => {
     if (ignore > 0) { ignore--; return; }
     pushed = Math.max(0, pushed - 1);
@@ -39,6 +44,7 @@
       if (onTab() !== "map") { S.tab = "map"; window.render(); return; }
       // 기본 지도 화면: 남은 칸이 없으므로 다음 뒤로가기는 그대로 나가기가 된다
       if (typeof toast === "function") toast("나가려면 뒤로 가기를 한 번 더 눌러 주세요");
-    } finally { setTimeout(() => { inPop = false; }, 0); }
+      exiting = true; // 안내를 띄운 상태: 칸을 채우지 않아야 다음 뒤로가기가 나가기가 된다
+    } finally { const ex = exiting; exiting = false; setTimeout(() => { inPop = false; if (!ex) topUp(); }, 0); }
   });
 })();

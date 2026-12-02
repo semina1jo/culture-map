@@ -374,7 +374,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 /* ===== 이용 안내 말풍선 (2026-12-02, 12-03 덮개 방식 변경, src/ui/guide.js) ===== */
 .gd{position:absolute;inset:0;z-index:45;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow:hidden;contain:strict}
 .gd *{-webkit-tap-highlight-color:transparent}
-.gd-dim{position:absolute;left:0;top:0;width:0;height:0;background:rgba(20,28,22,.46);pointer-events:none}
+.gd-dim{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.gd-dim path{fill:rgba(20,28,22,.46)}
 .gd-ring{position:absolute;left:0;top:0;width:0;height:0;border-radius:14px;outline:2px solid rgba(255,255,255,.95);outline-offset:-2px;pointer-events:none}
 .gd-bub{position:absolute;left:16px;right:16px;background:#fff;color:var(--ink);border-radius:16px;padding:14px 16px 12px;box-shadow:0 8px 24px rgba(20,28,22,.2)}
 .gd-bub b{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
@@ -388,10 +388,9 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 .gd-ok{background:var(--accent);color:#fff}.gd-skip{background:transparent;color:var(--ink2)}
 @media (prefers-reduced-motion:no-preference){
   /* 덮개와 테두리는 다음 대상까지 미끄러지듯(위치는 transform으로만) */
-  .gd-dim,.gd-ring{transition:transform 300ms var(--ease-std),width 300ms var(--ease-std),height 300ms var(--ease-std),opacity 160ms var(--ease-std)}
+  .gd-ring{transition:opacity 160ms var(--ease-std)}
   .gd{animation:gdFade 200ms var(--ease-std) both}
   .gd.gd-out{animation:gdOut 160ms var(--ease-std) both}
-  .gd.gd-snap .gd-dim,.gd.gd-snap .gd-ring{transition:none}
   .gd-bub.gd-in{animation:gdBub 240ms var(--ease-in-view) 60ms both}
 }
 @keyframes gdFade{from{opacity:0}to{opacity:1}}
