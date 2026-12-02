@@ -3688,7 +3688,7 @@ function recordPage(pg){
     else { const s = S.recGenres ? new Set(S.recGenres) : new Set(); s.has(g) ? s.delete(g) : s.add(g); S.recGenres = s.size && s.size < GENRES.length ? s : null; }
     re();
   });
-  pg.querySelectorAll("[data-recday]").forEach(b => b.onclick = () => { S.recDay = b.dataset.recday; re(); });
+  pg.querySelectorAll("[data-recday]").forEach(b => b.onclick = () => { S.recDay = b.dataset.recday; re(); const c = pg.querySelector(".day-p"); if (c) { c.classList.add("mo-day"); setTimeout(() => c.classList.remove("mo-day"), 260); } });
   pg.querySelectorAll("[data-recp]").forEach(b => b.onclick = () => { S.recPeriod = b.dataset.recp; re(); });
   pg.querySelectorAll("[data-recym]").forEach(b => b.onclick = () => { S.recBar = b.dataset.recym; re(); });
   pg.querySelectorAll("[data-recgoym]").forEach(b => b.onclick = () => { S.recMonth = b.dataset.recgoym; S.recDay = null; S.recPeriod = "m"; S.recBar = null; re(); });

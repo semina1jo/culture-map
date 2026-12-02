@@ -102,5 +102,47 @@
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
 
+  /* 기록 탭 통계 숫자: 앱을 연 뒤 처음 화면에 보일 때 한 번만 0부터 올라간다 (2026-12-02)
+     다시 보일 때(다른 탭 갔다 오기, 기간 바꾸기 등)는 바로 최종 숫자. 숫자 모양(쉼표·원·곳·개)은 그대로 */
+  (function statsCountUp() {
+    if (reduce() || !("IntersectionObserver" in window)) return;
+    const SEL = ".st .st-big, .st .st-nums b, .mt-card .st-big";
+    let done = false, io = null, armed = null;
+    const parts = el => { const t = el.textContent, m = t.match(/\d[\d,]*/); return m ? { pre: t.slice(0, m.index), n: Number(m[0].replace(/,/g, "")), post: t.slice(m.index + m[0].length) } : null; };
+    const run = () => {
+      done = true; mo.disconnect(); if (io) io.disconnect();
+      (armed || []).forEach(({ el, p }) => {
+        if (!el.isConnected) return;
+        const t0 = performance.now(), dur = p.n > 0 ? 800 : 0;
+        const step = now => {
+          const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); // 빨리 올라가다 천천히 멈춤
+          el.textContent = p.pre + Math.round(p.n * e).toLocaleString() + p.post;
+          if (k < 1) requestAnimationFrame(step); else el.style.fontVariantNumeric = "";
+        };
+        requestAnimationFrame(step);
+      });
+    };
+    const arm = () => {
+      const box = document.querySelector(".st"); if (!box || done) return;
+      const els = [...document.querySelectorAll(SEL)].map(el => ({ el, p: parts(el) })).filter(x => x.p);
+      if (!els.length) return;
+      armed = els;
+      els.forEach(({ el, p }) => { el.style.fontVariantNumeric = "tabular-nums"; el.textContent = p.pre + "0" + p.post; }); // 보이기 전엔 0으로 대기
+      if (io) io.disconnect();
+      io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) run(); }, { threshold: 0.25 });
+      io.observe(box);
+    };
+    // 기록 탭이 그려질 때마다 확인(그리기 전에 실행되므로 최종 숫자가 먼저 깜빡이지 않음). 한 번 세면 그만 본다
+    const mo = new MutationObserver(() => { const box = document.querySelector(".st"); if (box && !box.dataset.moArmed) { box.dataset.moArmed = "1"; arm(); } });
+    mo.observe(document.body, { childList: true, subtree: true });
+  })();
+
+  /* 리뷰 버튼형 항목: 눌러서 켤 때만 한 번 튄다 (처음 열 때 이미 켜진 항목은 그대로, 2026-12-02) */
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest && ev.target.closest(".sit-vote button");
+    if (!b || reduce()) return;
+    setTimeout(() => { if (b.getAttribute("aria-pressed") === "true") once(b, "mo-chip", 240); }, 0);
+  });
+
   /* 탭 이동은 애니메이션 없이 즉시 전환한다 (사용자 결정, 2026-11-27) */
 })();

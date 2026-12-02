@@ -37,8 +37,12 @@
   const findCol = id => cols().find(c => c.id === id);
 
   /* ---------- 찜할 때: 컬렉션 고르기 ---------- */
+  // 이 곳이 담긴 묶음을 바로 보내는 버튼들
+  function sendBlock(id) {
+    const inCols = cols().filter(c => c.items.includes(id) && colItems(c).length);
+    return inCols.length ? `<div class="cl-send"><p class="note">친구와 정하는 중이라면 묶음째 보내 보세요</p>${inCols.map(c => `<button class="out sm" data-colsend="${c.id}">${ico.share}‘${esc(c.name)}’ 보내기 · ${colItems(c).length}곳</button>`).join("")}</div>` : "";
+  }
   function pickerSheet(id, justSaved) {
-    C.pick = { id, justSaved };
     const it = findAny(id); if (!it) return;
     const rows = cols().map(c => {
       const on = c.items.includes(id), n = colItems(c).length;
@@ -48,7 +52,7 @@
       <div class="cl-item">${thumb(it, "cl-it")}<span><b>${esc(it.name)}</b><small>${justSaved ? "모든 찜에 저장했어요. 컬렉션에도 나눠 담을 수 있어요." : "담을 컬렉션을 고르세요. 여러 개 골라도 돼요."}</small></span></div>
       ${rows ? `<div class="cl-picks">${rows}</div>` : `<p class="note" style="margin:14px 0 4px">아직 컬렉션이 없어요. '주말에 갈 곳', '혼자 가볼 전시'처럼 묶음을 만들어 보세요.</p>`}
       <form class="cl-new" id="clNewForm" data-item="${id}"><label for="clNewName" class="sr">새 컬렉션 이름</label><input id="clNewName" maxlength="${MAX_NAME}" placeholder="새 컬렉션 이름" autocomplete="off"><button class="out" type="submit">만들고 담기</button></form>
-      ${(() => { const inCols = cols().filter(c => c.items.includes(id) && colItems(c).length); return inCols.length ? `<div class="cl-send"><p class="note">친구와 정하는 중이라면 묶음째 보내 보세요</p>${inCols.map(c => `<button class="out sm" data-colsend="${c.id}">${ico.share}‘${esc(c.name)}’ 보내기 · ${colItems(c).length}곳</button>`).join("")}</div>` : ""; })()}
+      <div class="cl-sendw">${sendBlock(id)}</div>
       <div class="cl-acts"><button class="blk w" id="clDone">완료</button>${S.saved.has(id) ? `<button class="linkbtn" id="clUnsave">찜 해제</button>` : ""}</div>`);
     $("#clX").onclick = closeSheet;
     $("#clDone").onclick = () => backToDetail(id);
@@ -143,7 +147,7 @@
     const b = ev.target.closest("[data-colsend],[data-colshare],[data-colrcvsave],[data-colpick],[data-colopen],[data-colnew],[data-colhome],[data-colren],[data-coldel],[data-colrm]"); if (!b) return;
     ev.stopPropagation(); ev.preventDefault();
     const d = b.dataset;
-    if (d.colpick) { const c = findCol(d.colpick), id = d.item; if (!c) return; const on = c.items.includes(id); c.items = on ? c.items.filter(x => x !== id) : [...c.items, id]; save(); pickerSheet(id, C.pick && C.pick.id === id ? C.pick.justSaved : false); return; } // 다시 그려서 아래 '보내기' 버튼도 맞춘다
+    if (d.colpick) { const c = findCol(d.colpick), id = d.item; if (!c) return; const on = c.items.includes(id); c.items = on ? c.items.filter(x => x !== id) : [...c.items, id]; save(); b.setAttribute("aria-pressed", String(!on)); b.querySelector(".cl-pn small").textContent = `${colItems(c).length}곳`; const w = document.querySelector(".cl-sendw"); if (w) w.innerHTML = sendBlock(id); return; } // 시트를 다시 그리지 않고 그 자리에서 고친다(체크 움직임 유지)
     if (d.colshare) { shareCol(); return; }
     if (d.colsend) { shareCol(d.colsend); return; }
     if (d.colrcvsave) { saveReceived(b); return; }
