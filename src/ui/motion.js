@@ -10,42 +10,6 @@
     clearTimeout(el["_t_" + cls]); el["_t_" + cls] = setTimeout(() => el.classList.remove(cls), ms);
   };
 
-  /* ---------- 사진 이어지기 (2026-12-02) ----------
-     큐레이션 포스터·찜 목록·목록 보기의 사진을 누르면, 상세 시트는 지금처럼 아래에서 올라오고
-     그 위로 누른 사진이 상세 맨 위 사진 자리까지 커지며 날아가 자리 잡는다. 지도 핀(사진 없음)은 해당 없음 */
-  let fly = null;
-  // window 캡처 단계: 앱의 클릭 처리(상세 열기)보다 먼저 사진 위치를 기억해야 한다
-  window.addEventListener("click", ev => {
-    const btn = ev.target.closest && ev.target.closest("[data-open]");
-    const img = btn && btn.querySelector("img");
-    if (!img || !img.complete || !img.naturalWidth || reduce()) { fly = null; return; }
-    const r = img.getBoundingClientRect(); if (!r.width || !r.height) { fly = null; return; }
-    const holder = img.closest(".ph, .cu-ph, .cu-lph, .cu-gph, .cl-gph") || img;
-    fly = { id: btn.dataset.open, src: img.currentSrc || img.src, nw: img.naturalWidth, nh: img.naturalHeight,
-      rect: { left: r.left, top: r.top, width: r.width, height: r.height }, radius: getComputedStyle(holder).borderRadius || "12px", t: performance.now() };
-  }, true);
-  function flyToHero(panel, f) {
-    const hero = panel.querySelector(".dt-hero"), himg = hero && hero.querySelector("img");
-    if (!himg) return;
-    // 시트가 올라오는 중이라 지금 위치에서 시트 이동량을 빼서 '도착할 자리'를 구한다
-    const dy = new DOMMatrix(getComputedStyle(panel).transform).m42 || 0;
-    const hr = hero.getBoundingClientRect();
-    const k = Math.min(hr.width / f.nw, hr.height / f.nh), w = f.nw * k, h = f.nh * k; // 상세 사진은 잘리지 않게(contain) 놓이므로 그 크기로
-    const to = { left: hr.left + (hr.width - w) / 2, top: hr.top - dy + (hr.height - h) / 2, width: w, height: h };
-    if (to.top > innerHeight || to.top + h < 0) return;
-    const c = document.createElement("img");
-    c.src = f.src; c.className = "mo-fly"; c.alt = ""; c.setAttribute("aria-hidden", "true");
-    document.body.appendChild(c);
-    himg.style.opacity = "0";
-    const px = o => ({ left: o.left + "px", top: o.top + "px", width: o.width + "px", height: o.height + "px" });
-    const done = () => { if (!c.isConnected) return; himg.style.transition = "opacity 140ms ease"; himg.style.opacity = ""; c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).onfinish = () => c.remove(); };
-    const a = c.animate([{ ...px(f.rect), borderRadius: f.radius }, { ...px(to), borderRadius: "6px" }], { duration: 440, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" });
-    a.onfinish = done;
-    // 날아가는 중에 시트를 닫거나 다른 화면으로 바뀌면 바로 정리
-    const guard = setInterval(() => { const sc = $s("#scrim"); if (!panel.isConnected || !sc || sc.hidden) { clearInterval(guard); c.remove(); himg.style.opacity = ""; } }, 60);
-    setTimeout(() => { clearInterval(guard); if (c.isConnected) done(); }, 900);
-  }
-
   /* ---------- 시트 열기 ---------- */
   if (typeof window.sheet === "function") {
     const openSheet = window.sheet;
@@ -58,8 +22,6 @@
       const panel = scrim.querySelector(".sheet");
       if (!wasOpen) { once(scrim, "mo-scrim-in", 340); once(panel, "mo-sheet-in", 340); }
       else if (!same) once(panel, "mo-sheet-swap", 260);
-      if (fly && options.placeId === fly.id && performance.now() - fly.t < 1500) flyToHero(panel, fly);
-      fly = null;
       return result;
     };
   }
