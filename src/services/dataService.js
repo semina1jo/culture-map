@@ -129,9 +129,24 @@
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     localStorage.setItem(USER_KEY, session.user.id);
   }
-  async function refreshSession() {
-    const value = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) });
-    setSession(value);
+  /* 세션 갱신 (2026-12-02 보강)
+     - 동시에 여러 번 불려도 한 번만 갱신한다(갱신 토큰은 한 번 쓰면 바뀌므로, 겹치면 나머지가 실패함)
+     - 같은 저장소를 쓰는 다른 창(앱과 브라우저 등)이 먼저 갱신했으면 그 세션을 이어받는다 */
+  let refreshing = null;
+  function refreshSession() {
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        if (stored?.refresh_token && stored.refresh_token !== session.refresh_token && stored.user?.id === session.user?.id) {
+          session = stored;
+          if (stored.expires_at > Date.now() / 1000 + 60) return;
+        }
+      } catch (_) {}
+      const value = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }) });
+      setSession(value);
+    })().finally(() => { refreshing = null; });
+    return refreshing;
   }
   function oauthRedirect() { return `${global.location.origin}${global.location.pathname}`; }
   function cleanUrl() { global.history.replaceState(null, "", oauthRedirect()); }
@@ -180,12 +195,22 @@
     }
     try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (_) { session = null; }
     if (session?.refresh_token && session.user?.id) {
-      if (session.expires_at < Date.now() / 1000 + 60) await refreshSession();
-      else {
-        try { await request("/auth/v1/user"); }
-        catch (error) { if (error.status === 401 || error.status === 403) await refreshSession(); else throw error; }
+      try {
+        if (session.expires_at < Date.now() / 1000 + 60) await refreshSession();
+        else {
+          try { await request("/auth/v1/user"); }
+          catch (error) { if (error.status === 401 || error.status === 403) await refreshSession(); else throw error; }
+        }
+        return;
+      } catch (error) {
+        // 저장된 로그인이 서버에서 무효(Refresh Token Not Found 등)면 앱 전체를 멈추지 않고 새 게스트로 시작한다 (2026-12-02)
+        // 인터넷 문제는 그대로 실패로 둔다(다음에 열 때 다시 시도)
+        if (error.code === "network_error" || !(error.status === 400 || error.status === 401 || error.status === 403)) throw error;
+        const wasMember = session?.user?.is_anonymous === false;
+        localStorage.removeItem(SESSION_KEY); session = null;
+        write({ remote_imported: true }); // 이전 계정의 화면 기록을 새 게스트로 옮기지 않는다
+        if (wasMember) authNotice = "로그인이 만료됐어요. 설정에서 다시 로그인해 주세요.";
       }
-      return;
     }
     const value = await request("/auth/v1/signup", { method: "POST", body: JSON.stringify({ data: { app: "geojimap-demo" } }) });
     setSession(value);
