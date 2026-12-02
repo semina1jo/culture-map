@@ -69,7 +69,8 @@
       getZoom: () => lm.getZoom(),
       setZoom: z => lm.setZoom(z),
       getCenter: () => ll(lm.getCenter()),
-      setCenter: c => { lm.invalidateSize(false); lm.setView(toL(c), lm.getZoom(), { animate: false }); },
+      // 숨은 채로 만들어졌다가 처음 보일 때 불린다 → 크기를 다시 재고 핀을 다시 그리게 알린다
+      setCenter: c => { lm.invalidateSize(false); lm.setView(toL(c), lm.getZoom(), { animate: false }); notify(); idleListeners.forEach(listener => listener()); },
       panTo: c => lm.panTo(toL(c)),
       panBy: (x, y) => lm.panBy([x, y]),
       getBounds: () => {
