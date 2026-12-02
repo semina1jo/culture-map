@@ -13,13 +13,14 @@
 :is(.cu-sec,.ph,.cl-cover,.dt-hero,.cal-g,.rv-list,.peek) img:not(.ld),img.cal-img:not(.ld),img.rv-photo:not(.ld){background:linear-gradient(90deg,#EDF1EE 30%,#F7F9F8 50%,#EDF1EE 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.sk,img:not(.ld){animation:none!important}}
 </style></head><body>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&text=%EC%BB%AC%EC%B2%98%EB%A7%B5&display=swap">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-<!-- 공유 이미지(오문완 카드·월 기록) 전용 글꼴. 앱 화면 글꼴은 그대로(DESIGN.md C-3 미정) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!-- 첫 화면 속도 (2026-12-03): 화면을 그리기 전에 기다리던 외부 글꼴 CSS를 없애거나 기다리지 않게 바꿈
+     · Black Han Sans(예전 로고용, 미사용)·Noto Sans KR(Pretendard가 있어 사실상 미사용) 제거
+     · Pretendard는 화면을 먼저 그리고 받은 뒤 바꿔 끼움(글꼴 자체에 swap 설정)
+     · 데이터 서버·지도·글꼴 서버와는 미리 연결을 열어 둔다 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://maps.googleapis.com"><link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
+<!--SUPABASE-PRECONNECT-->
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <style>
 /* Layout: 전체 화면 지도 위에 헤더·필터칩·떠 있는 버튼·하단 메뉴. 다른 탭은 지도 위 전체 페이지, 카드·시트는 아래에서 올라옴 */
 :root{
@@ -1055,7 +1056,8 @@ const ico = {
   sl:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   cp:'<svg viewBox="0 0 24 24"><path d="M3 8V6h18v2a2 2 0 0 0 0 4v6H3v-6a2 2 0 0 0 0-4Z"/><path d="M14 6v12"/></svg>'
 };
-let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>t.hidden=true,2800); }
+// 안내 메시지: 들어온 방향(아래)으로 흐려지며 나간다 (2026-12-03)
+let tt; function toast(m){ const t=$("#toast"); t.classList.remove("mo-out"); t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(()=>{ t.classList.add("mo-out"); tt=setTimeout(()=>{ t.hidden=true; t.classList.remove("mo-out"); },180); },2800); }
 function isGuest(){ return !window.dataService || window.dataService.account().isGuest; }
 const josa = (word, withBatchim, without) => { const c = word.charCodeAt(word.length-1); return c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28 ? withBatchim : without; };
 // 로그인 안내: back 은 취소했을 때 돌아갈 화면, 로그인에 성공하면 같은 화면으로 돌아간다
@@ -1260,13 +1262,15 @@ function hoursBadge(e){
   const n = window.hoursService.nowState(info, nowMinKST());
   return {t:n, c:n === "운영 중" ? "grn" : n === "오늘 운영 끝" ? "red" : ""};
 }
-function sitOk(e){
+/* 상황 판정: 지도 '상황' 필터와 큐레이션 '주제별로 골라보기'가 같은 기준을 쓴다 (2026-12-03) */
+function sitOk(e){ return sitOkFor(S.sit, e); }
+function sitOkFor(sit, e){
   const g = e.genre4 || e.genre, R = revStats(e.id);
   // 좋았던 점·분위기: 리뷰 3명 이상이면 40% 이상, 그 전엔 한 명이라도 고르면 포함, 아무도 안 골랐으면 분야 추정
   const vote = (keys, def) => { const n = Math.max(...[].concat(keys).map(k => R.n[k] || 0)); return R.reviewers >= SIT_MIN_VOTERS ? n / R.reviewers >= SIT_YES_RATIO : (n >= 1 || def); };
   // 누구와: 그 동행으로 다녀온 리뷰가 1개라도 있으면 포함. 리뷰 3명 이상인데 아무도 없으면 제외, 그 전엔 분야 추정
   const withOk = (k, def) => (R.w[k] || 0) >= 1 || (R.reviewers < SIT_MIN_VOTERS && def);
-  switch (S.sit){
+  switch (sit){
     case "evening": return activeOn(e, REC_TODAY) && window.hoursService.evening(hoursOn(e, REC_TODAY));
     case "quick": { if (!activeDuring(e, REC_TODAY, REC_TODAY) || sitDistance(e) > 1000) return false; const hb = hoursBadge(e); if (hb && hb.c === "red") return false; return vote(["quick","nowait"], !e.reserve); }
     case "rain": return vote("indoor", isIndoor(e));
@@ -1287,6 +1291,7 @@ function sitOk(e){
     default: return true;
   }
 }
+window.sitOkFor = sitOkFor;
 const sitBtn = x => `<button aria-pressed="${S.sit===x.k}" data-sit="${x.k}"><span class="sit-e">${x.e}</span><span><b>${x.l}</b><small>${x.d}</small></span></button>`;
 const sitHTML = () => `<p class="note" style="margin:0 0 6px">하나를 고르면 다른 필터와 함께 걸러줘요. 거리는 ${S.me && !S.me.demo ? "내 위치" : "지금 보는 지도 가운데"} 기준이에요. 리뷰가 쌓이면 리뷰 내용으로, 그 전엔 행사 분야로 추정해서 걸러요.</p>
   <div class="sit-g">지금 내 상황</div><div class="sit-list">${SITUATIONS.filter(x => !x.group).map(sitBtn).join("")}</div>
@@ -1432,6 +1437,7 @@ const isPlaceItem = e => Boolean(e.is_permanent_place || isAlwaysOpen(e));
 function emptyHint(all, inView, gmap){
   const box = $("#emptyHint"); if (!box) return;
   let msg = "", acts = [];
+  if (!S.dataReady) { box.hidden = true; box.innerHTML = ""; return; } // 데이터 오기 전엔 '없어요'를 띄우지 않는다
   if (!all.length) {
     msg = "조건에 맞는 곳이 없어요";
     if (S.maxPrice < PRICE_CAP) acts.push(["price", "3만 원까지 넓히기"]);
@@ -2677,7 +2683,9 @@ function skeletonPage(tab){
 }
 function renderPage(){
   const pg = $("#page");
-  if (!S.dataReady && (S.tab === "cur" || S.tab === "record" || S.tab === "me")){ pg.innerHTML = skeletonPage(S.tab); return; }
+  if (!S.dataReady && (S.tab === "cur" || S.tab === "record" || S.tab === "me")){ pg.innerHTML = skeletonPage(S.tab); pg.dataset.sk = "1"; return; }
+  // 로딩 틀(스켈레톤) → 실제 내용: 순간 교체 대신 짧게 겹쳐 바뀌게 (2026-12-03)
+  if (pg.dataset.sk === "1") { delete pg.dataset.sk; requestAnimationFrame(() => { pg.classList.remove("mo-sk-in"); void pg.offsetWidth; pg.classList.add("mo-sk-in"); setTimeout(() => pg.classList.remove("mo-sk-in"), 260); }); }
   if (S.tab === "cur"){ if (window.curationPage) window.curationPage(pg); return; }
   if (S.tab === "record"){ recordPage(pg); return; }
   if (S.tab === "dogam"){ if (window.titleApi) window.titleApi.page(pg); return; }
@@ -4094,6 +4102,8 @@ function handleIncoming(){
 function applyDataState(){
   const ds=window.dataService;
   if(ds.mode!=="remote") return;
+  // 첫 데이터가 들어올 때 한 번만 핀이 부드럽게 나타난다(이후 지도를 움직이거나 필터를 바꿀 땐 그대로) (2026-12-03)
+  if (!S.pinsShown) { S.pinsShown = true; const w = $("#world"); if (w) { w.classList.add("mo-pins-in"); setTimeout(() => w.classList.remove("mo-pins-in"), 500); } }
   const merge=(destination,rows)=>{ destination.splice(0,destination.length,...rows); };
   const culture=new Map(retainedCultureSamples.map(e=>[e.id,e]));
   ds.getEvents().forEach(e=>culture.set(e.id,e));

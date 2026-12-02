@@ -145,6 +145,25 @@
     }).observe(document.body, { childList: true, subtree: true });
   })();
 
+  /* 저장 중 표시 (2026-12-03): 방금 누른 버튼이 저장 때문에 잠기면(disabled) 0.15초 뒤 그 자리에 도는 표시.
+     빨리 끝나면 표시 없이 지나가고, 다시 풀리거나 화면이 바뀌면 사라진다. 버튼마다 따로 손대지 않아도 앱 전체에 적용 */
+  (function busyButtons() {
+    let last = null;
+    const mark = ev => { const b = ev.target.closest && ev.target.closest("button"); if (b) last = { b, t: performance.now() }; };
+    document.addEventListener("click", mark, true);
+    document.addEventListener("submit", ev => { if (ev.submitter) last = { b: ev.submitter, t: performance.now() }; }, true);
+    new MutationObserver(list => {
+      for (const m of list) {
+        const b = m.target;
+        if (b.tagName !== "BUTTON") continue;
+        if (b.disabled && last && last.b === b && performance.now() - last.t < 600) {
+          clearTimeout(b._busyT);
+          b._busyT = setTimeout(() => { if (b.isConnected && b.disabled) b.setAttribute("aria-busy", "true"); }, 150);
+        } else if (!b.disabled) { clearTimeout(b._busyT); b.removeAttribute("aria-busy"); }
+      }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["disabled"] });
+  })();
+
   /* 리뷰 버튼형 항목: 눌러서 켤 때만 한 번 튄다 (처음 열 때 이미 켜진 항목은 그대로, 2026-12-02) */
   document.addEventListener("click", ev => {
     const b = ev.target.closest && ev.target.closest(".sit-vote button");

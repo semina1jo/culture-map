@@ -318,6 +318,8 @@
   const toNotification = n => ({ ...n, db_id: n.id, id: n.dedupe_key, kind: n.type, time: new Date(n.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) });
   async function hydrate() {
     const tables = Object.keys(columns);
+    // 닉네임·대표 칭호도 표 데이터와 '동시에' 받는다(예전엔 표를 다 받은 뒤 차례로 받아 첫 화면이 늦었다, 2026-12-03)
+    const extras = Promise.all([fetchNicknames(), fetchTitles()]);
     const results = await Promise.all(tables.map(async table => {
       // 선택 테이블이 아직 DB에 없으면 null → 이 기기에 저장해 둔 값을 그대로 둔다
       if (optionalTables.has(table)) { try { return [table, await selectAll(table)]; } catch (_) { return [table, null]; } }
@@ -332,8 +334,7 @@
       }
     }));
     const state = read();
-    state.nicknames = await fetchNicknames();
-    state.public_titles = await fetchTitles();
+    [state.nicknames, state.public_titles] = await extras;
     for (const [table, rows] of results) {
       if (rows === null && optionalTables.has(table)) continue;
       if (table === "user_profiles") {
@@ -389,9 +390,8 @@
       }
       connection.mode = "remote";
       await hydrate();
-      try { await ensureNickname(); } catch (error) { fail(error); }
-      await checkAdmin();
-      announce("geojimap:account-change", account());
+      // 닉네임 만들기·관리자 확인은 지도에 데이터를 띄우는 데 필요 없으니 기다리지 않고 뒤에서(끝나면 계정 정보 갱신 알림)
+      Promise.all([ensureNickname().catch(fail), checkAdmin()]).finally(() => announce("geojimap:account-change", account()));
       return { ok: true, mode: "remote" };
     } catch (error) { connection.mode = "remote-error"; fail(error); return { ok: false, mode: "remote-error", error: connection.error }; }
   }

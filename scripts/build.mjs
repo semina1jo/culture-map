@@ -15,5 +15,6 @@ await writeFile(join(out, "env.js"), `window.__ENV__=${JSON.stringify(env)};\n${
 await writeFile(join(out, "manifest.webmanifest"), applyManifest(await readFile(join(out, "manifest.webmanifest"), "utf8"), brand));
 let html = await readFile(join(out, "index.html"), "utf8");
 html = applyBrand(html, brand);
+if (env.SUPABASE_URL) html = html.replace("<!--SUPABASE-PRECONNECT-->", `<link rel="preconnect" href="${env.SUPABASE_URL}" crossorigin>`); // 데이터 서버와 미리 연결
 await writeFile(join(out, "index.html"), html);
 console.log(`built ${out}`);

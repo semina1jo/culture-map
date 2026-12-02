@@ -130,6 +130,26 @@
       } }
   };
   // 주제별로 골라보기(한 화면에 다 보이게 3×2) · 아래 주제 섹션 4개 (2026-11-20 사용자 요청으로 고정)
+  /* 주제별로 골라보기 6개는 지도 '상황' 필터와 같은 기준(sitOkFor)으로 고른다 (2026-12-03)
+     → 큐레이션에서 '데이트'를 본 뒤 지도에서 같은 상황을 골라도 같은 곳들이 나온다. 큐레이션은 순서만 자기 방식(가까운 순·리뷰 많은 순 등) */
+  const SIT_OF = { quick: "quick", evening: "evening", rain: "rain", solo: "w_solo", date: "w_partner", friend: "w_friend" };
+  for (const [k, sit] of Object.entries(SIT_OF)) {
+    const t = TOPICS[k]; if (!t) continue;
+    const run0 = t.run;
+    t.run = function () {
+      const r = run0.call(this);
+      if (typeof window.sitOkFor !== "function") return r;
+      const order = new Map(r.items.map((e, i) => [e.id, i]));
+      const rank = e => order.has(e.id) ? order.get(e.id) : 1e9;
+      let items = basePool().filter(e => window.sitOkFor(sit, e));
+      items = k === "quick" ? items.sort((a, b) => sitDistance(a) - sitDistance(b)) : items.sort((a, b) => rank(a) - rank(b) || evFirst(a, b));
+      const meta0 = r.meta;
+      return { ...r, items, meta: e => (k === "quick" || k === "evening" || order.has(e.id)) ? meta0(e) : (isEvent(e) ? period(e) : g4(e)) };
+    };
+  }
+  TOPICS.rain.title = "비 오는 날, 날씨 걱정 없는 실내 문화생활";
+  TOPICS.rain.desc = "실내인 곳 · 이번 주 무료인 곳 먼저";
+  TOPICS.solo.desc = "혼자 다녀온 리뷰가 있는 곳 · '조용해요'가 많은 순";
   const CHIP_ORDER = ["quick", "evening", "rain", "solo", "date", "friend"];
   const CHIP_ICON = {
     quick: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
@@ -290,6 +310,15 @@
       ${anyDemo && demoOn() ? `<p class="cu-note">${ICO.clock}<span>'예시 데이터' 표시가 붙은 주제는 이용자 리뷰가 충분히 쌓이기 전까지 시연용 예시 수치로 보여줘요. 리뷰가 기준을 넘으면 실제 데이터로 자동 전환돼요.</span></p>` : ""}
     </div>`;
     pg.scrollTop = keep;
+    // 앱을 연 뒤 큐레이션에 처음 들어올 때만 구역이 차례로 떠오른다(0.045초 간격). 이후에는 바로 보인다 (2026-12-03)
+    //   그 사이(0.9초 안)에 화면이 한 번 더 그려지면, 이미 지난 시간만큼 당겨서 이어 가게 한다(처음부터 다시 깜빡이지 않게)
+    const now = performance.now();
+    if (CUR.staggerAt == null && !matchMedia("(prefers-reduced-motion: reduce)").matches) CUR.staggerAt = now;
+    const el0 = CUR.staggerAt == null ? -1 : now - CUR.staggerAt;
+    if (el0 >= 0 && el0 < 900) {
+      [...pg.querySelectorAll(".cu > *")].slice(0, 8).forEach((el, i) => { el.style.animationDelay = `${i * 45 - el0}ms`; el.classList.add("mo-stag"); });
+      setTimeout(() => pg.querySelectorAll(".mo-stag").forEach(el => { el.classList.remove("mo-stag"); el.style.animationDelay = ""; }), 900 - el0);
+    }
   }
   function topicSheet(k) {
     CUR.pool = null; CUR.pool = basePool();

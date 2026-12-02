@@ -420,3 +420,23 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 
 /* 지도 확대·축소(＋/－) 버튼은 마우스로 쓰는 데스크톱에서만. 휴대폰(웹·앱)은 두 손가락으로 확대 (2026-12-03) */
 @media (hover:none) and (pointer:coarse){ .stack .zoom{display:none} }
+
+/* 저장 중 표시 (2026-12-03, motion.js): 글자는 그대로 자리만 지키고 가운데에 도는 표시 */
+button[aria-busy="true"]{position:relative;color:transparent !important;--busy:var(--ink)}
+button[aria-busy="true"] > *{opacity:0}
+button.blk[aria-busy="true"],.gd-ok[aria-busy="true"]{--busy:#fff}
+button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-10px 0 0 -10px;border:2px solid var(--busy);border-right-color:transparent;border-radius:50%;animation:busySpin .7s linear infinite}
+@keyframes busySpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){button[aria-busy="true"]::after{animation-duration:1.6s}}
+
+/* 다듬기 (2026-12-03): 안내 메시지 퇴장 · 로딩 틀 → 내용 · 첫 핀 등장 · 큐레이션 첫 진입 */
+@media (prefers-reduced-motion:no-preference){
+  .toast.mo-out{animation:moToastOut 180ms var(--ease-std) both}
+  #page.mo-sk-in{animation:moSkIn 220ms var(--ease-std) both}
+  #world.mo-pins-in .pin,#world.mo-pins-in .pdot{animation:moPinIn 320ms var(--ease-std) both}
+  .mo-stag{animation:moStag 300ms var(--ease-in-view) both;animation-delay:calc(var(--i, 0) * 45ms)}
+}
+@keyframes moToastOut{to{opacity:0;transform:translateY(8px)}}
+@keyframes moSkIn{from{opacity:.35}to{opacity:1}}
+@keyframes moPinIn{from{opacity:0}to{opacity:1}}
+@keyframes moStag{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
