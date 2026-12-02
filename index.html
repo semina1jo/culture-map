@@ -2175,7 +2175,7 @@ function demoPoster(d){
 // 주소 → 좌표. 구글 Geocoding API를 먼저 쓰고, 꺼져 있거나 못 찾으면 OpenStreetMap(Nominatim)으로 찾는다. 서울 범위 밖 결과는 버린다
 const inSeoul = p => p && p.lat > 37.4 && p.lat < 37.72 && p.lng > 126.75 && p.lng < 127.2;
 async function geocodeAddress(q){
-  if (window.google?.maps?.Geocoder) {
+  if (window.google?.maps?.Geocoder && window.mapsService?.provider === "google") {
     const g = await new Promise(res => new google.maps.Geocoder().geocode({ address: q, region: "kr" }, (r, st) => res(st === "OK" && r?.[0] ? { lat: r[0].geometry.location.lat(), lng: r[0].geometry.location.lng() } : null)));
     if (inSeoul(g)) return g;
   }
@@ -2279,7 +2279,7 @@ function partnerSheet(opts = {}){
   const mainMap = window.mapsService?.getMap?.();
   const start = mainMap?.getCenter ? { lat: mainMap.getCenter().lat(), lng: mainMap.getCenter().lng() } : (() => { const b = viewBounds(); return window.mapsService.fromWorld(b.cx, b.cy); })();
   loc = start;
-  if (window.google?.maps && mainMap) {
+  if (window.google?.maps && mainMap && window.mapsService?.provider === "google") {
     mini = new google.maps.Map($("#pMap"), { center: start, zoom: 16, disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", clickableIcons: false });
     marker = new google.maps.Marker({ position: start, map: mini, draggable: true });
     marker.addListener("dragend", () => { const p = marker.getPosition(); loc = { lat: p.lat(), lng: p.lng() }; });

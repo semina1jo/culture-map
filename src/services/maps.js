@@ -10,9 +10,12 @@
   const idleListeners = new Set();
   const ready = new Promise(resolve => { resolveReady = resolve; });
 
-  function setStatus(message) {
+  let statusTimer;
+  function setStatus(message, autoHideMs) {
     const node = document.getElementById("mapStatus");
     if (node) { node.textContent = message; node.hidden = !message; }
+    clearTimeout(statusTimer);
+    if (message && autoHideMs) statusTimer = setTimeout(() => setStatus(""), autoHideMs);
   }
   function notify() { listeners.forEach(listener => listener()); }
   function scriptUrl() {
@@ -23,15 +26,89 @@
   }
   function fail(message) {
     clearTimeout(timer);
+    // (2026-12-03) 구글 지도가 안 되면(키 한도 초과·인증 실패·응답 없음) 키 없이 쓰는 기본 지도로 바꿔서 시연이 멈추지 않게 한다.
+    //   기본 지도까지 못 불러오면 그때 앱 자체 간이 지도(홍대 일대)로 남는다
+    if (provider === "google" || provider === null) { startLite(message); return; }
     setStatus(message);
     resolveReady(null);
+  }
+
+  /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 기반 CARTO 지도. 키·가입·결제가 없다 =====
+     앱은 구글 지도 객체의 몇 가지 메서드만 쓰므로, 같은 이름의 메서드를 가진 얇은 겉옷(gmLike)을 씌워서 넘긴다 */
+  let provider = null; // "google" | "lite" | "none"
+  const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  const TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+  const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+  function loadLeaflet() {
+    if (global.L?.map) return Promise.resolve();
+    return new Promise((ok, no) => {
+      if (!document.querySelector(`link[href="${LEAFLET_CSS}"]`)) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LEAFLET_CSS; document.head.appendChild(l); }
+      const sc = document.createElement("script"); sc.src = LEAFLET_JS; sc.async = true;
+      sc.onload = () => global.L?.map ? ok() : no(); sc.onerror = no;
+      document.head.appendChild(sc);
+      setTimeout(no, 12000);
+    });
+  }
+  function wrapLeaflet(lm) {
+    const ll = p => ({ lat: () => p.lat, lng: () => p.lng, toJSON: () => ({ lat: p.lat, lng: p.lng }) });
+    const toL = v => v && typeof v.lat === "function" ? [v.lat(), v.lng()] : [v.lat, v.lng];
+    return {
+      lite: true, leaflet: lm,
+      getZoom: () => lm.getZoom(),
+      setZoom: z => lm.setZoom(z),
+      getCenter: () => ll(lm.getCenter()),
+      setCenter: c => { lm.invalidateSize(false); lm.setView(toL(c), lm.getZoom(), { animate: false }); },
+      panTo: c => lm.panTo(toL(c)),
+      panBy: (x, y) => lm.panBy([x, y]),
+      getBounds: () => {
+        const b = lm.getBounds();
+        return { getNorthEast: () => ll(b.getNorthEast()), getSouthWest: () => ll(b.getSouthWest()), contains: p => b.contains(toL(p)) };
+      },
+      addListener: () => ({ remove() {} })
+    };
+  }
+  async function startLite(reason) {
+    provider = "lite";
+    map = null; overlay = null;
+    const host = document.getElementById("gmap");
+    try {
+      await loadLeaflet();
+      // 구글 지도가 남긴 화면(오류 안내 포함)을 걷어내고 새 바탕을 깐다
+      host.innerHTML = "";
+      host.classList.add("ready", "lite");
+      const box = document.createElement("div"); box.className = "lite-map"; host.appendChild(box);
+      const lm = global.L.map(box, { center: [CENTER.lat, CENTER.lng], zoom: 14, minZoom: 11, maxZoom: 19, zoomControl: false, attributionControl: true, inertia: true, zoomSnap: 1 });
+      global.L.tileLayer(TILE_URL, { subdomains: "abcd", maxZoom: 19, attribution: TILE_ATTR, detectRetina: true }).addTo(lm);
+      lm.attributionControl.setPrefix(false);
+      map = wrapLeaflet(lm);
+      lm.on("move zoom", notify);
+      lm.on("moveend zoomend", () => { notify(); idleListeners.forEach(listener => listener()); });
+      setStatus("지금은 기본 지도로 보여드려요", 4000);
+      if (reason) console.warn("[지도] 구글 지도 대신 기본 지도로 전환:", reason);
+      resolveReady(map);
+      requestAnimationFrame(() => { lm.invalidateSize(false); notify(); idleListeners.forEach(listener => listener()); });
+      global.dispatchEvent(new CustomEvent("maps:provider", { detail: "lite" }));
+    } catch (_) {
+      provider = "none";
+      host.innerHTML = ""; host.classList.remove("lite");
+      setStatus("지도를 불러오지 못해 간단한 지도로 보여드려요", 5000);
+      resolveReady(null);
+      notify(); idleListeners.forEach(listener => listener());
+      global.dispatchEvent(new CustomEvent("maps:provider", { detail: "none" }));
+    }
   }
   function init() {
     if (started) return ready;
     started = true;
     const url = scriptUrl();
+    // 시연 대비: 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 바로 기본 지도로 연다
+    let forceLite = false; try { forceLite = new URLSearchParams(location.search).get("map") === "lite"; } catch (_) {}
+    if (forceLite) { startLite("주소의 map=lite"); return ready; }
     if (!url) { fail("Google 지도 환경변수가 아직 설정되지 않았어요"); return ready; }
+    provider = "google";
     const start = () => {
+      if (provider !== "google") return; // 늦게 도착한 구글 지도는 무시(이미 기본 지도로 바꿈)
       if (!global.google?.maps?.Map) { fail("Google 지도 SDK를 불러오지 못했어요"); return; }
       try {
         map = new global.google.maps.Map(document.getElementById("gmap"), {
@@ -88,7 +165,8 @@
       } catch (_) { map = null; fail("Google 지도를 초기화하지 못했어요"); }
     };
     global.__geojimapMapsReady = start;
-    global.gm_authFailure = () => { map = null; fail("지도 인증에 실패했어요. 환경변수와 허용 출처를 확인해 주세요"); };
+    // 키 한도 초과·인증 실패: 구글 지도를 만든 뒤에도 올 수 있다 → 기본 지도로 바꾼다
+    global.gm_authFailure = () => { if (provider !== "google") return; map = null; fail("구글 지도 인증 실패(키 한도 초과 등)"); };
     const script = document.createElement("script");
     script.src = url.includes("callback=") ? url : `${url}${url.includes("?") ? "&" : "?"}callback=__geojimapMapsReady`;
     script.async = true;
@@ -101,18 +179,23 @@
     return ready;
   }
   function project(location) {
+    if (provider === "lite" && map?.leaflet) {
+      if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
+      return map.leaflet.latLngToContainerPoint([location.lat, location.lng]);
+    }
     const projection = overlay?.getProjection();
     if (!projection || !Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
     return projection.fromLatLngToContainerPixel(new global.google.maps.LatLng(location.lat, location.lng));
   }
   function unproject(x, y) {
+    if (provider === "lite" && map?.leaflet) { const p = map.leaflet.containerPointToLatLng([x, y]); return { lat: p.lat, lng: p.lng }; }
     return overlay?.getProjection()?.fromContainerPixelToLatLng(new global.google.maps.Point(x, y))?.toJSON() || null;
   }
   function fromWorld(x, y) { return { lat: CENTER.lat + (660 - y) * 0.000012, lng: CENTER.lng + (x - 500) * 0.000018 }; }
   function toWorld(location) { return { x: 500 + (location.lng - CENTER.lng) / 0.000018, y: 660 - (location.lat - CENTER.lat) / 0.000012 }; }
   function getMap() { return map; }
   function center() { if (map) map.setCenter(CENTER); }
-  function zoom(factor) { if (map) map.setZoom(Math.max(11, Math.min(19, map.getZoom() + (factor > 1 ? 1 : -1)))); }
+  function zoom(factor) { if (map?.lite) { factor > 1 ? map.leaflet.zoomIn() : map.leaflet.zoomOut(); return; } if (map) map.setZoom(Math.max(11, Math.min(19, map.getZoom() + (factor > 1 ? 1 : -1)))); }
   function panTo(location) { if (map && location) map.panTo(location); }
   // 지금 화면 범위에 사방으로 padRatio만큼 여유를 더한 범위 (지도를 조금 움직여도 핀이 바로 보이도록)
   function visibleBounds(padRatio = 0.25) {
@@ -132,5 +215,5 @@
     const destination = item && item.lat && item.lng ? `${item.lat},${item.lng}` : encodeURIComponent(item && (item.place || item.address) || "홍대입구역");
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   }
-  global.mapsService = { CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
+  global.mapsService = { get provider() { return provider; }, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
 })(window);

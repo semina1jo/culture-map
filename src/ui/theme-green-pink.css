@@ -541,3 +541,9 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
   /* 누르는 순간에는 떠오름 대신 눌림 */
   :is(.cal-c,.gv-t,.dg-tile,.cu-lc,.cu-chip,.cu-gt,.cu-hero2,.dr-card):hover:active{transform:scale(.97)}
 }
+
+/* 기본 지도(구글 대신, 2026-12-03): Leaflet 지도를 구글 지도 자리에 꽉 채우고, 출처 표시는 하단 메뉴 위로 */
+.gmap.lite .lite-map{position:absolute;inset:0;background:var(--map-land)}
+.gmap.lite .leaflet-bottom.leaflet-right{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.gmap.lite .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75);border-radius:6px 0 0 0;padding:1px 6px}
+.gmap.lite .leaflet-container{font-family:inherit;background:var(--map-land)}
