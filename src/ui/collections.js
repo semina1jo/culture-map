@@ -38,6 +38,7 @@
 
   /* ---------- 찜할 때: 컬렉션 고르기 ---------- */
   function pickerSheet(id, justSaved) {
+    C.pick = { id, justSaved };
     const it = findAny(id); if (!it) return;
     const rows = cols().map(c => {
       const on = c.items.includes(id), n = colItems(c).length;
@@ -47,6 +48,7 @@
       <div class="cl-item">${thumb(it, "cl-it")}<span><b>${esc(it.name)}</b><small>${justSaved ? "모든 찜에 저장했어요. 컬렉션에도 나눠 담을 수 있어요." : "담을 컬렉션을 고르세요. 여러 개 골라도 돼요."}</small></span></div>
       ${rows ? `<div class="cl-picks">${rows}</div>` : `<p class="note" style="margin:14px 0 4px">아직 컬렉션이 없어요. '주말에 갈 곳', '혼자 가볼 전시'처럼 묶음을 만들어 보세요.</p>`}
       <form class="cl-new" id="clNewForm" data-item="${id}"><label for="clNewName" class="sr">새 컬렉션 이름</label><input id="clNewName" maxlength="${MAX_NAME}" placeholder="새 컬렉션 이름" autocomplete="off"><button class="out" type="submit">만들고 담기</button></form>
+      ${(() => { const inCols = cols().filter(c => c.items.includes(id) && colItems(c).length); return inCols.length ? `<div class="cl-send"><p class="note">친구와 정하는 중이라면 묶음째 보내 보세요</p>${inCols.map(c => `<button class="out sm" data-colsend="${c.id}">${ico.share}‘${esc(c.name)}’ 보내기 · ${colItems(c).length}곳</button>`).join("")}</div>` : ""; })()}
       <div class="cl-acts"><button class="blk w" id="clDone">완료</button>${S.saved.has(id) ? `<button class="linkbtn" id="clUnsave">찜 해제</button>` : ""}</div>`);
     $("#clX").onclick = closeSheet;
     $("#clDone").onclick = () => backToDetail(id);
@@ -72,7 +74,7 @@
   function homeSheet() {
     C.view = null; C.rename = false; C.delArm = false;
     const all = savedItems();
-    const cards = cols().map(c => { const items = colItems(c); return `<button class="cl-card" data-colopen="${c.id}">${cover(items)}<b>${esc(c.name)}</b><small>${items.length}곳</small></button>`; }).join("");
+    const cards = cols().map(c => { const items = colItems(c); return `<div class="cl-cw"><button class="cl-card" data-colopen="${c.id}">${cover(items)}<b>${esc(c.name)}</b><small>${items.length}곳</small></button>${items.length ? `<button class="cl-cs" data-colsend="${c.id}" aria-label="‘${esc(c.name)}’ 링크로 보내기">${ico.share}</button>` : ""}</div>`; }).join("");
     sheet(`<div class="sh-h"><h2>찜 목록</h2><button class="x" id="clX" aria-label="닫기">${ico.x}</button></div>
       <div class="cl-grid">
         <button class="cl-card" data-colopen="__all">${cover(all)}<b>모든 찜</b><small>${all.length}곳</small></button>
@@ -106,8 +108,8 @@
   }
 
   /* ---------- 찜 묶음 링크로 보내기·받기 (2026-12-02) ---------- */
-  function shareCol() {
-    const isAll = C.view === "__all", c = isAll ? null : findCol(C.view);
+  function shareCol(colId = C.view) {
+    const isAll = colId === "__all", c = isAll ? null : findCol(colId);
     const items = isAll ? savedItems() : c ? colItems(c) : [];
     if (!items.length) { toast("보낼 곳이 없어요."); return; }
     const name = isAll ? "" : c.name, msg = BRAND.share.collectionText;
@@ -138,11 +140,12 @@
   }
 
   document.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-colshare],[data-colrcvsave],[data-colpick],[data-colopen],[data-colnew],[data-colhome],[data-colren],[data-coldel],[data-colrm]"); if (!b) return;
+    const b = ev.target.closest("[data-colsend],[data-colshare],[data-colrcvsave],[data-colpick],[data-colopen],[data-colnew],[data-colhome],[data-colren],[data-coldel],[data-colrm]"); if (!b) return;
     ev.stopPropagation(); ev.preventDefault();
     const d = b.dataset;
-    if (d.colpick) { const c = findCol(d.colpick), id = d.item; if (!c) return; const on = c.items.includes(id); c.items = on ? c.items.filter(x => x !== id) : [...c.items, id]; save(); b.setAttribute("aria-pressed", String(!on)); b.querySelector(".cl-pn small").textContent = `${colItems(c).length}곳`; return; }
+    if (d.colpick) { const c = findCol(d.colpick), id = d.item; if (!c) return; const on = c.items.includes(id); c.items = on ? c.items.filter(x => x !== id) : [...c.items, id]; save(); pickerSheet(id, C.pick && C.pick.id === id ? C.pick.justSaved : false); return; } // 다시 그려서 아래 '보내기' 버튼도 맞춘다
     if (d.colshare) { shareCol(); return; }
+    if (d.colsend) { shareCol(d.colsend); return; }
     if (d.colrcvsave) { saveReceived(b); return; }
     if (d.colopen) { colSheet(d.colopen); return; }
     if (d.colnew) { C.newOpen = true; homeSheet(); return; }
@@ -180,6 +183,11 @@
 .cl-back{flex:none;width:40px;height:40px;margin:-6px 2px -6px -10px;border:0;background:none;display:grid;place-items:center}
 .cl-back svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sh-h:has(.cl-back) h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-send{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:12px}.cl-send .note{margin:0}.cl-send .out .share-icon{width:15px;height:15px;margin-right:5px;vertical-align:-2px}
+.cl-cw{position:relative;min-width:0}.cl-cw .cl-card{width:100%}
+.cl-cs{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(0,0,0,.12);display:grid;place-items:center;padding:0;color:var(--ink)}
+.cl-cs .share-icon{width:17px;height:17px;margin:0;vertical-align:0}
+.cl-send .share-icon,.cl-cs .share-icon{fill:none;stroke:currentColor;stroke-width:1.8}
 .cl-tools{display:flex;gap:8px;margin:8px 0 2px}.cl-tools .danger{border-color:var(--red);color:var(--red)}
 .cl-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;margin-top:12px}
 .cl-cell{position:relative;min-width:0}
