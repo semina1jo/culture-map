@@ -818,6 +818,7 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
       <button class="round pri" id="topFilter" aria-label="상세 필터"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
     <div class="chips" id="chips"></div>
+    <div class="empty-hint" id="emptyHint" hidden></div>
   </header>
 
   <div id="mapUi">
@@ -1427,12 +1428,49 @@ const pinThumb = (e, badge = EMOJI[e.genre] || "🎫") => e.photo && /^(https?:|
   : (EMOJI[e.genre] || "🎫");
 const PLACE_PIN_ZOOM = 15, DOT_MIN_ZOOM = 13, CLUSTER_PX = 62;
 const isPlaceItem = e => Boolean(e.is_permanent_place || isAlwaysOpen(e));
+/* 결과가 0곳일 때 다음 행동 제안 (2026-12-02): 막다른 화면 대신 한 번에 넓히는 버튼 */
+function emptyHint(all, inView, gmap){
+  const box = $("#emptyHint"); if (!box) return;
+  let msg = "", acts = [];
+  if (!all.length) {
+    msg = "조건에 맞는 곳이 없어요";
+    if (S.maxPrice < PRICE_CAP) acts.push(["price", "3만 원까지 넓히기"]);
+    if (S.date) acts.push(["date", "날짜 풀기"]);
+    if (S.sit) acts.push(["sit", "상황 풀기"]);
+    if (S.genres.size < GENRES.length) acts.push(["genre", "모든 종류 보기"]);
+    if (!acts.length) acts.push(["reset", "필터 처음으로"]);
+  } else if (gmap && !inView.length) {
+    msg = "이 근처엔 조건에 맞는 곳이 없어요"; acts.push(["near", "가까운 곳 보기"]);
+  }
+  box.hidden = !msg;
+  if (!msg) { box.innerHTML = ""; return; }
+  const html = `<span>${msg}</span>${acts.slice(0, 2).map(([k, l]) => `<button data-eh="${k}">${l}</button>`).join("")}`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-eh]"); if (!b) return;
+  const k = b.dataset.eh;
+  if (k === "price") S.maxPrice = PRICE_CAP;
+  if (k === "date") { S.date = null; S.dateEnd = null; S.dateMode = "all"; S.dateLabel = null; }
+  if (k === "sit") S.sit = null;
+  if (k === "genre") S.genres = new Set(GENRES);
+  if (k === "reset") { S.date = null; S.dateEnd = null; S.dateMode = "all"; S.dateLabel = null; S.maxPrice = PRICE_DEFAULT; S.genres = new Set(GENRES); S.sit = null; }
+  if (k === "near") {
+    const gm = window.mapsService?.getMap(), c = gm && gm.getCenter(); if (!c) return;
+    const lat = c.lat(), lng = c.lng();
+    const best = cultureList().filter(hasCultureCoordinates).map(e => ({ e, l: locationOf(e) })).sort((a, b) => ((a.l.lat - lat) ** 2 + (a.l.lng - lng) ** 2) - ((b.l.lat - lat) ** 2 + (b.l.lng - lng) ** 2))[0];
+    if (best) window.mapsService.panTo(best.l);
+    return;
+  }
+  render();
+});
 function renderMap(){
   const ms = window.mapsService, gmap = ms?.getMap();
   const zoom = gmap ? gmap.getZoom() : 99;
   const dotMode = Boolean(gmap) && zoom < PLACE_PIN_ZOOM;
   const hidePlaces = Boolean(gmap) && zoom < DOT_MIN_ZOOM;
-  const items = cultureList().filter(hasCultureCoordinates).filter(nearView);
+  const all = cultureList(), items = all.filter(hasCultureCoordinates).filter(nearView);
+  emptyHint(all, items, gmap);
   // 화면 좌표: 구글 지도면 화면 픽셀, 아니면 기존 가상 지도 좌표
   const posOf = e => { const loc = locationOf(e); if (!gmap) return { p: { x: e.x, y: e.y }, loc }; const pt = ms.project(loc); return pt ? { p: { x: pt.x, y: pt.y }, loc } : null; };
   const dots = [], clusters = [], cell = gmap ? CLUSTER_PX : 36;
@@ -2705,7 +2743,7 @@ function accountSheet(mode, after){
   }
   $("#acX").onclick = () => { setResume(null); closeSheet(); };
   $("#acSwitch").onclick = () => accountSheet(signup?"login":"signup", after);
-  $("#acGoogle").onclick = () => window.dataService.signInGoogle();
+  $("#acGoogle").onclick = googleLogin;
   $("#acF").addEventListener("submit", async ev => {
     ev.preventDefault();
     const email=$("#acE").value.trim(), pw=$("#acP").value, msg=$("#acMsg");
@@ -3950,7 +3988,7 @@ document.addEventListener("click", async ev => {
     case "acctSignup": accountSheet("signup"); break;
     case "acctLogin": accountSheet("login"); break;
     case "acctLogout": window.dataService.signOut(); break;
-    case "acctGoogle": window.dataService.signInGoogle(); break;
+    case "acctGoogle": googleLogin(); break;
     case "partnerNew": partnerEntry(); break;
     case "partnerMine": mySubmissionsSheet(); break;
     case "adminOpen": S.tab="admin"; ADM.cleanup=false; ADM.loaded=false; render(); window.scrollTo?.(0,0); break;
@@ -4005,6 +4043,29 @@ function mapGuide(){
   if (S.tab !== "map" || !$("#scrim").hidden || (window.guide && window.guide.active)) return;
   S.noticeShown = true; // 지도 사용법 안내 메시지 대신
   window.guide.once([GUIDE.price, GUIDE.pins, GUIDE.benefit]);
+}
+
+/* ===== 앱 안 브라우저(카카오톡 등)의 구글 로그인 (2026-12-02) =====
+   구글은 카카오톡·인스타그램 같은 앱 안 브라우저에서 구글 로그인을 막는다(오류 화면). 누르기 전에 안내하고 바깥 브라우저로 보낸다 */
+const UA = navigator.userAgent || "";
+const IN_KAKAO = /KAKAOTALK/i.test(UA);
+const IN_APP_BROWSER = IN_KAKAO || /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps/i.test(UA);
+function openExternal(){
+  const url = location.origin + location.pathname;
+  if (IN_KAKAO) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url); return; }
+  linkSheet(url);
+}
+function googleLogin(){
+  if (!IN_APP_BROWSER) { window.dataService.signInGoogle(); return; }
+  sheet(`<div class="sh-h"><h2>구글 로그인</h2><button class="x" id="glX" aria-label="닫기">${ico.x}</button></div>
+    <p class="note" style="margin-top:0">${IN_KAKAO ? "카카오톡" : "이 앱"} 안에서 연 화면에서는 구글이 로그인을 막아요. 크롬이나 삼성 인터넷 같은 브라우저로 열면 구글로 로그인할 수 있어요.</p>
+    <div class="acts" style="flex-direction:column;gap:8px">
+      <button class="blk w" id="glExt">${IN_KAKAO ? "다른 브라우저로 열기" : "링크 복사해서 브라우저로 열기"}</button>
+      <button class="out w" id="glMail">여기서 이메일로 로그인</button>
+    </div>`);
+  $("#glX").onclick = closeSheet;
+  $("#glExt").onclick = openExternal;
+  $("#glMail").onclick = () => accountSheet("login");
 }
 
 /* ===== 공유 링크 보내기·받기 (2026-12-02, src/ui/share.js) ===== */
@@ -4113,5 +4174,6 @@ document.addEventListener("change", ev => {
 <script src="/src/ui/collections.js"></script>
 <script src="/src/ui/titles.js"></script>
 <script src="/src/ui/motion.js"></script>
+<script src="/src/ui/backnav.js"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("/sw.js").catch(()=>{});});}</script>
 </body></html>

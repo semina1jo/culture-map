@@ -38,6 +38,8 @@
       wrap = state.wrap = document.createElement("div"); wrap.className = "gd";
       wrap.innerHTML = '<div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-live="polite"></div>';
       app.appendChild(wrap);
+      // 버튼을 눌러도 포커스 테두리·강조가 생기지 않게(앱 안 브라우저에서 타원이 번쩍이던 원인)
+      wrap.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
       wrap.onclick = ev => {
         ev.stopPropagation();
         if (ev.target.closest(".gd-skip")) { state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
@@ -46,8 +48,9 @@
       };
     }
     const spot = wrap.querySelector(".gd-spot"), bub = wrap.querySelector(".gd-bub");
-    if (box) Object.assign(spot.style, { left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.w + pad * 2}px`, height: `${box.h + pad * 2}px`, opacity: "1" });
-    else Object.assign(spot.style, { left: `${a.width / 2}px`, top: `${a.height / 2}px`, width: "0px", height: "0px", opacity: "1" });
+    // 가리킬 대상이 없을 때(가운데 말풍선)는 밝은 구멍을 줄이며 옮기지 않고 그냥 없앤다(작아지는 타원이 보이지 않게)
+    spot.classList.toggle("none", !box);
+    if (box) Object.assign(spot.style, { left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.w + pad * 2}px`, height: `${box.h + pad * 2}px` });
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
     bub.className = `gd-bub ${floating ? "mid" : below ? "down" : "up"}`;
     bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
@@ -60,7 +63,7 @@
   }
   function close(state) {
     if (state.wrap) {
-      const w = state.wrap; w.classList.add("out");
+      const w = state.wrap; w.classList.add("out"); w.style.pointerEvents = "none";
       setTimeout(() => w.remove(), reduceMo() ? 0 : 180);
     }
     active = null;
