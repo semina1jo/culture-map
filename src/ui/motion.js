@@ -152,5 +152,21 @@
     setTimeout(() => { if (b.getAttribute("aria-pressed") === "true") once(b, "mo-chip", 240); }, 0);
   });
 
-  /* 탭 이동은 애니메이션 없이 즉시 전환한다 (사용자 결정, 2026-11-27) */
+  /* 탭 이동: 페이드 스루 (2026-12-02, 11-27의 즉시 전환을 바꿈)
+     새 탭 화면만 짧게(0.21초) 투명→선명, 98%→100%로 나타난다. 위치 이동 없음.
+     지도 화면은 크기를 건드리지 않고 투명도만(지도 흐려짐·버벅임 방지). 같은 탭 안에서 다시 그릴 때는 그대로 */
+  if (typeof window.render === "function") {
+    const baseRender = window.render;
+    let lastTab = typeof S !== "undefined" ? S.tab : null; // 처음 그린 탭부터 기억(첫 이동도 부드럽게)
+    window.render = function () {
+      const before = lastTab;
+      const result = baseRender.apply(this, arguments);
+      const tab = typeof S !== "undefined" ? S.tab : null;
+      lastTab = tab;
+      if (before === null || before === tab || reduce()) return result;
+      if (tab === "map") ["#map", "#head", "#mapUi"].forEach(sel => once($s(sel), "mo-tab-fade", 240));
+      else once($s("#page"), "mo-tab-in", 260);
+      return result;
+    };
+  }
 })();
