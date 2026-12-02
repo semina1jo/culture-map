@@ -36,7 +36,8 @@
     let wrap = state.wrap;
     if (!wrap) {
       wrap = state.wrap = document.createElement("div"); wrap.className = "gd";
-      wrap.innerHTML = '<div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-live="polite"></div>';
+      // 어둡게 덮기: 큰 그림자 대신 사각형 4장(위·아래·왼쪽·오른쪽) + 강조 테두리. 그림자는 앱 안 브라우저에서 타원으로 잘려 보였다
+      wrap.innerHTML = '<i class="gd-dim t"></i><i class="gd-dim b"></i><i class="gd-dim l"></i><i class="gd-dim r"></i><i class="gd-ring"></i><div class="gd-bub" role="dialog" aria-live="polite"></div>';
       app.appendChild(wrap);
       // 버튼을 눌러도 포커스 테두리·강조가 생기지 않게(앱 안 브라우저에서 타원이 번쩍이던 원인)
       wrap.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
@@ -47,10 +48,22 @@
         if (state.i < state.steps.length) render(state); else close(state, true);
       };
     }
-    const spot = wrap.querySelector(".gd-spot"), bub = wrap.querySelector(".gd-bub");
-    // 가리킬 대상이 없을 때(가운데 말풍선)는 밝은 구멍을 줄이며 옮기지 않고 그냥 없앤다(작아지는 타원이 보이지 않게)
-    spot.classList.toggle("none", !box);
-    if (box) Object.assign(spot.style, { left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.w + pad * 2}px`, height: `${box.h + pad * 2}px` });
+    const bub = wrap.querySelector(".gd-bub"), ring = wrap.querySelector(".gd-ring");
+    const [dt, db, dl, dr] = ["t", "b", "l", "r"].map(k => wrap.querySelector(".gd-dim." + k));
+    const modeChanged = state.lastFloat !== undefined && state.lastFloat !== !box;
+    state.lastFloat = !box;
+    wrap.classList.toggle("gd-snap", modeChanged || state.i === 0 && !state.moved);
+    if (box) {
+      // 강조 영역(화면 밖으로 삐져나가면 화면 안으로 자른다)
+      const L = Math.max(0, box.x - pad), T = Math.max(0, box.y - pad), R = Math.min(a.width, box.x + box.w + pad), B = Math.min(a.height, box.y + box.h + pad);
+      const set = (el, x, y, w, h) => { el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = `${Math.max(0, w)}px`; el.style.height = `${Math.max(0, h)}px`; };
+      set(dt, 0, 0, a.width, T); set(db, 0, B, a.width, a.height - B); set(dl, 0, T, L, B - T); set(dr, R, T, a.width - R, B - T);
+      set(ring, L, T, R - L, B - T); ring.style.opacity = "1";
+    } else {
+      // 가리킬 대상이 없으면(가운데 말풍선) 화면 전체를 한 장으로 덮는다
+      const set = (el, x, y, w, h) => { el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = `${w}px`; el.style.height = `${h}px`; };
+      set(dt, 0, 0, a.width, a.height); [db, dl, dr].forEach(el => set(el, 0, 0, 0, 0)); ring.style.opacity = "0";
+    }
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
     bub.className = `gd-bub ${floating ? "mid" : below ? "down" : "up"}`;
     bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
@@ -59,11 +72,13 @@
       ${step.title ? `<b>${esc(step.title)}</b>` : ""}<p>${esc(step.text)}</p>
       <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
     if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
+    if (wrap.classList.contains("gd-snap")) requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove("gd-snap")));
+    state.moved = true;
     mark(step.key);
   }
   function close(state) {
     if (state.wrap) {
-      const w = state.wrap; w.classList.add("out"); w.style.pointerEvents = "none";
+      const w = state.wrap; w.classList.add("gd-out"); // 'out'은 앱의 흰 둥근 버튼 이름과 겹쳐 화면 전체가 타원으로 칠해졌었다 w.style.pointerEvents = "none";
       setTimeout(() => w.remove(), reduceMo() ? 0 : 180);
     }
     active = null;

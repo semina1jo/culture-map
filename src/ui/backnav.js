@@ -1,37 +1,44 @@
-/* ===== 휴대폰 '뒤로가기' 처리 (2026-12-02) =====
-   이 앱은 한 페이지 안에서 화면만 바뀐다. 그래서 그냥 두면 뒤로가기를 누르는 순간 앱을 나가 버린다
-   (카카오톡 안 브라우저·APK 모두). 열린 화면이 있으면 그 화면을 먼저 닫게 한다.
-   순서: 열린 시트(그 시트의 닫기 버튼과 같은 동작) → 지도가 아닌 탭이면 지도로 → 지도에서 누르면 원래대로 나가기
-   방법: '돌아갈 화면이 있는 상태'일 때만 기록 한 칸(guard)을 깔아 두고, 뒤로가기가 그 칸을 쓰면 한 단계 되돌린 뒤 필요하면 다시 깐다 */
+/* ===== 휴대폰 '뒤로가기' 처리 (2026-12-03 다시 만듦) =====
+   이 앱은 한 페이지 안에서 화면만 바뀐다. 그냥 두면 뒤로가기를 누르는 순간 앱을 나가 버린다(카카오톡 안 브라우저·APK).
+   순서: 열린 시트 닫기(시트의 ✕와 같은 동작: 리뷰 → 상세처럼 이전 시트로) → 지도가 아닌 탭이면 지도로
+        → 기본 지도 화면에서는 "한 번 더 누르면 나가요" 안내 → 한 번 더 누르면 나가기
+   주의: 크롬 계열 브라우저는 사용자가 화면을 누르지 않은 채 쌓은 기록 칸을 뒤로가기 때 건너뛴다.
+        그래서 기록 칸은 '사용자가 누른 직후'에만, 그 순간 필요한 개수(지도 1 + 시트 1 + 탭 1)만큼 맞춰 둔다 */
 (function () {
   if (!window.history || !history.pushState) return;
   const $s = sel => document.querySelector(sel);
-  let guard = false;
   const sheetOpen = () => { const sc = $s("#scrim"); return Boolean(sc && !sc.hidden); };
-  const nonRoot = () => sheetOpen() || (typeof S !== "undefined" && S.tab !== "map");
-  const ensure = () => { if (!guard && nonRoot()) { try { history.pushState({ gmBack: 1 }, ""); guard = true; } catch (_) {} } };
+  const onTab = () => (typeof S !== "undefined" ? S.tab : "map");
+  const desired = () => 1 + (sheetOpen() ? 1 : 0) + (onTab() !== "map" ? 1 : 0);
+  let pushed = 0, ignore = 0, inPop = false;
 
-  const wrap = name => {
-    const fn = window[name]; if (typeof fn !== "function") return;
-    window[name] = function () { const r = fn.apply(this, arguments); setTimeout(ensure, 0); return r; };
-  };
-  wrap("sheet"); wrap("render");
+  function sync() {
+    if (inPop) return;
+    const d = desired();
+    try {
+      while (pushed < d) { history.pushState({ gmBack: pushed + 1 }, ""); pushed++; }
+      if (pushed > d) { const n = pushed - d; pushed = d; ignore++; history.go(-n); } // 앱이 스스로 닫은 만큼 칸을 걷어 낸다
+    } catch (_) {}
+  }
+  // 누른 동작이 화면을 다 바꾼 뒤(다음 순간)에 칸 수를 맞춘다
+  document.addEventListener("click", ev => { if (ev.isTrusted) setTimeout(sync, 0); }, true);
 
   window.addEventListener("popstate", () => {
-    guard = false;
-    if (window.guide && window.guide.active) { document.querySelector(".gd .gd-skip, .gd .gd-ok")?.click(); setTimeout(ensure, 0); return; }
-    if (sheetOpen()) {
-      // 시트의 닫기(✕)·뒤로 버튼을 누른 것과 같게: 리뷰 → 상세처럼 이전 시트로 돌아가는 동작을 그대로 따른다
-      const panel = $s("#scrim .sheet");
-      const btn = panel && panel.querySelector("#omBack, .sh-h .x, .om-top .om-ib, button.x");
-      if (btn) btn.click(); else window.closeSheet();
-    } else if (typeof S !== "undefined" && S.tab !== "map") {
-      S.tab = "map"; window.render();
-    } else {
-      history.back(); // 지도 첫 화면이면 원래 뒤로가기(앱 나가기)
-      return;
-    }
-    setTimeout(ensure, 0);
+    if (ignore > 0) { ignore--; return; }
+    pushed = Math.max(0, pushed - 1);
+    inPop = true;
+    try {
+      if (window.guide && window.guide.active) { document.querySelector(".gd .gd-skip, .gd .gd-ok")?.click(); return; }
+      if (sheetOpen()) {
+        const panel = $s("#scrim .sheet");
+        // 그 시트의 '닫기·뒤로' 버튼: 장소 상세(#dX) · 오문완(#omBack) · 일반 시트 머리의 ✕
+        const btn = panel && (panel.querySelector("#dX, #omBack") || panel.querySelector(":scope > .sh-h .x, .sh-h > .x"));
+        if (btn) btn.click(); else window.closeSheet();
+        return;
+      }
+      if (onTab() !== "map") { S.tab = "map"; window.render(); return; }
+      // 기본 지도 화면: 남은 칸이 없으므로 다음 뒤로가기는 그대로 나가기가 된다
+      if (typeof toast === "function") toast("나가려면 뒤로 가기를 한 번 더 눌러 주세요");
+    } finally { setTimeout(() => { inPop = false; }, 0); }
   });
-  setTimeout(ensure, 0);
 })();
