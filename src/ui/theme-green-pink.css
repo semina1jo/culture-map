@@ -153,7 +153,7 @@ span.demo{border-color:var(--line)}
 .dt-ic svg,.dt-ic .share-icon{width:19px;height:19px;margin:0;fill:none;stroke:var(--ink);stroke-width:2;vertical-align:0}
 .dt-x{left:12px;top:12px}
 .dt-ics{position:absolute;right:12px;top:12px;z-index:2;display:flex;gap:8px}
-.dt-ics .dt-ic{position:static}
+.dt-ics .dt-ic{position:relative} /* static이면 터치 영역(::after)이 묶음 전체를 덮어 찜 버튼이 공유 버튼 터치를 가로챔 (2026-12-02) */
 .dt-ic.on svg{fill:var(--pink-deep);stroke:var(--pink-deep)}
 .dt-meta{margin:14px 0 2px;font-size:12.5px;color:var(--ink2);font-weight:600}
 .dt-meta b{color:var(--ink2)}
