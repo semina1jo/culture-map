@@ -345,6 +345,7 @@
     pg.querySelectorAll("[data-dgx]").forEach(b => b.onclick = () => detail(b.dataset.dgx, pg));
     pg.querySelectorAll("[data-dgb]").forEach(b => b.onclick = () => baseDetail(b.dataset.dgb, pg));
     const rb = pg.querySelector("#dgRep"); if (rb) rb.onclick = () => repSheet(pg);
+    if (window.guide && window.GUIDE) setTimeout(() => window.guide.once([window.GUIDE.dogam]), 350); // 이용 안내(처음 한 번)
   }
 
   function detail(id, pg) {
