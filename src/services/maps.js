@@ -26,16 +26,26 @@
   }
   function fail(message) {
     clearTimeout(timer);
-    // (2026-12-03) 구글 지도가 안 되면(키 한도 초과·인증 실패·응답 없음) 키 없이 쓰는 기본 지도로 바꿔서 시연이 멈추지 않게 한다.
-    //   기본 지도까지 못 불러오면 그때 앱 자체 간이 지도(홍대 일대)로 남는다
-    if (provider === "google" || provider === null) { startLite(message); return; }
-    setStatus(message);
+    // (2026-12-03) 자동 전환은 하지 않는다. 구글 지도가 안 되면 알리고, 발표자가 설정 › 시연 기능 › '기본 지도로 보기'를 직접 켠다
+    if (message) console.warn("[지도]", message);
+    setStatus(provider === "google" ? "지도를 불러오지 못했어요 · 설정 › 시연 기능에서 '기본 지도로 보기'를 켜 주세요" : message);
     resolveReady(null);
   }
 
   /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 지도. 키·가입·결제가 없다 =====
      앱은 구글 지도 객체의 몇 가지 메서드만 쓰므로, 같은 이름의 메서드를 가진 얇은 겉옷(gmLike)을 씌워서 넘긴다 */
   let provider = null; // "google" | "lite" | "none"
+  const LITE_KEY = "gamun-map-lite";
+  function liteWanted() {
+    try { if (new URLSearchParams(location.search).get("map") === "lite") return true; } catch (_) {}
+    try { return localStorage.getItem(LITE_KEY) === "1"; } catch (_) { return false; }
+  }
+  // 시연 기능 스위치: 켜면 그 자리에서 기본 지도로 바꾸고, 끄면 새로고침해서 구글 지도로 돌아간다
+  function setLite(on) {
+    try { on ? localStorage.setItem(LITE_KEY, "1") : localStorage.removeItem(LITE_KEY); } catch (_) {}
+    if (on && provider !== "lite") { clearTimeout(timer); startLite(""); }
+    if (!on && provider === "lite") location.reload();
+  }
   const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
   const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
   // OpenStreetMap 공식 지도: 키·가입 없이 쓸 수 있고 한글 지명이 나온다(출처 표시 필수). CARTO는 2026-12에 키가 필요해져서 바꿈
@@ -85,7 +95,7 @@
       map = wrapLeaflet(lm);
       lm.on("move zoom", notify);
       lm.on("moveend zoomend", () => { notify(); idleListeners.forEach(listener => listener()); });
-      setStatus("지금은 기본 지도로 보여드려요", 4000);
+      setStatus("");
       if (reason) console.warn("[지도] 구글 지도 대신 기본 지도로 전환:", reason);
       resolveReady(map);
       requestAnimationFrame(() => { lm.invalidateSize(false); notify(); idleListeners.forEach(listener => listener()); });
@@ -104,8 +114,8 @@
     started = true;
     const url = scriptUrl();
     // 시연 대비: 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 바로 기본 지도로 연다
-    let forceLite = false; try { forceLite = new URLSearchParams(location.search).get("map") === "lite"; } catch (_) {}
-    if (forceLite) { startLite("주소의 map=lite"); return ready; }
+    // 시연 기능 '기본 지도로 보기'를 켰거나(이 기기에 저장) 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 기본 지도로 연다
+    if (liteWanted()) { startLite(""); return ready; }
     if (!url) { fail("Google 지도 환경변수가 아직 설정되지 않았어요"); return ready; }
     provider = "google";
     const start = () => {
@@ -216,5 +226,5 @@
     const destination = item && item.lat && item.lng ? `${item.lat},${item.lng}` : encodeURIComponent(item && (item.place || item.address) || "홍대입구역");
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   }
-  global.mapsService = { get provider() { return provider; }, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
+  global.mapsService = { get provider() { return provider; }, get liteOn() { return liteWanted(); }, setLite, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
 })(window);
