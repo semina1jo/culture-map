@@ -95,7 +95,7 @@
     sheet(`<div class="sh-h"><button class="cl-back" data-colhome="1" aria-label="찜 목록으로">${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>'}</button><h2>${isAll ? "모든 찜" : esc(c.name)}</h2><button class="x" id="clX" aria-label="닫기">${ico.x}</button></div>
       ${head}
       <p class="note">${items.length}곳${isAll ? " · 찜한 순서의 반대(최근 찜이 먼저)" : ""}</p>
-      ${c && !C.rename ? `<div class="cl-tools"><button class="out sm" data-colren="1">이름 바꾸기</button><button class="out sm ${C.delArm ? "danger" : ""}" data-coldel="${c.id}">${C.delArm ? "한 번 더 누르면 삭제" : "컬렉션 삭제"}</button></div>` : ""}
+      ${!C.rename && (c || items.length) ? `<div class="cl-tools">${items.length ? `<button class="out sm" data-colshare="1">링크로 보내기</button>` : ""}${c ? `<button class="out sm" data-colren="1">이름 바꾸기</button><button class="out sm ${C.delArm ? "danger" : ""}" data-coldel="${c.id}">${C.delArm ? "한 번 더 누르면 삭제" : "컬렉션 삭제"}</button>` : ""}</div>` : ""}
       ${items.length ? `<div class="cl-items">${items.map(e => `<div class="cl-cell"><button class="cl-gc" data-open="${e.id}">${thumb(e, "cl-gph")}<span class="cl-tt">${esc(e.name)}</span><span class="cl-mt">${esc(e.genre4 || e.genre || "")} · ${period(e)}</span><span class="cl-pr">${priceText(e)}</span></button>${c ? `<button class="cl-rm" data-colrm="${e.id}" aria-label="${esc(e.name)} 컬렉션에서 빼기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ""}</div>`).join("")}</div>`
         : `<p class="note" style="margin-top:14px">${isAll ? "아직 찜한 곳이 없어요." : "비어 있어요. 상세 화면에서 ♥ 찜함을 누르면 이 컬렉션에 담을 수 있어요."}</p>`}`);
     $("#clX").onclick = closeSheet;
@@ -105,11 +105,45 @@
     }
   }
 
+  /* ---------- 찜 묶음 링크로 보내기·받기 (2026-12-02) ---------- */
+  function shareCol() {
+    const isAll = C.view === "__all", c = isAll ? null : findCol(C.view);
+    const items = isAll ? savedItems() : c ? colItems(c) : [];
+    if (!items.length) { toast("보낼 곳이 없어요."); return; }
+    const name = isAll ? "" : c.name, msg = BRAND.share.collectionText;
+    window.shareLink({ title: name || BRAND.share.receivedCollection, text: msg ? `${msg} (${items.length}곳)` : `${items.length}곳`, url: window.shareLinks.collectionUrl(window.shareBase(), name, items.map(e => e.id)) });
+  }
+  let RCV = [];
+  function receivedSheet(inc) {
+    RCV = inc.ids.map(findAny).filter(Boolean); // 받은 링크는 보낸 사람이 본 그대로(예시 숨김 설정과 무관)
+    const gone = inc.ids.length - RCV.length;
+    if (!RCV.length) { toast("보낸 곳들이 지금은 지도에 없어요. 행사가 끝났을 수 있어요."); return; }
+    const allSaved = RCV.every(e => S.saved.has(e.id));
+    sheet(`<div class="sh-h"><h2>${esc(BRAND.share.receivedCollection)} ${RCV.length}곳</h2><button class="x" id="clX" aria-label="닫기">${ico.x}</button></div>
+      <p class="note">${inc.name ? `‘${esc(inc.name)}’ · ` : ""}눌러서 자세히 볼 수 있어요${gone ? ` · ${gone}곳은 끝나서 빠졌어요` : ""}</p>
+      <div class="cl-items">${RCV.map(e => `<div class="cl-cell"><button class="cl-gc" data-open="${e.id}">${thumb(e, "cl-gph")}<span class="cl-tt">${esc(e.name)}</span><span class="cl-mt">${esc(e.genre4 || e.genre || "")} · ${period(e)}</span><span class="cl-mt">${esc(priceText(e))}</span></button></div>`).join("")}</div>
+      <div class="cl-acts"><button class="blk" data-colrcvsave="1" ${allSaved ? "disabled" : ""}>${allSaved ? "모두 내 찜에 있어요" : "모두 내 찜에 담기"}</button></div>`);
+    $("#clX").onclick = closeSheet;
+  }
+  async function saveReceived(btn) {
+    btn.disabled = true;
+    let added = 0;
+    for (const e of RCV) {
+      if (S.saved.has(e.id)) continue;
+      const r = await window.dataService.saveTarget({ target_type: "event", target_id: e.id });
+      if (r && r.ok) { S.saved.add(e.id); added++; }
+    }
+    btn.textContent = added ? `${added}곳을 찜했어요` : "모두 내 찜에 있어요";
+    if (added) toast(`${added}곳을 내 찜에 담았어요.`);
+  }
+
   document.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-colpick],[data-colopen],[data-colnew],[data-colhome],[data-colren],[data-coldel],[data-colrm]"); if (!b) return;
+    const b = ev.target.closest("[data-colshare],[data-colrcvsave],[data-colpick],[data-colopen],[data-colnew],[data-colhome],[data-colren],[data-coldel],[data-colrm]"); if (!b) return;
     ev.stopPropagation(); ev.preventDefault();
     const d = b.dataset;
     if (d.colpick) { const c = findCol(d.colpick), id = d.item; if (!c) return; const on = c.items.includes(id); c.items = on ? c.items.filter(x => x !== id) : [...c.items, id]; save(); b.setAttribute("aria-pressed", String(!on)); b.querySelector(".cl-pn small").textContent = `${colItems(c).length}곳`; return; }
+    if (d.colshare) { shareCol(); return; }
+    if (d.colrcvsave) { saveReceived(b); return; }
     if (d.colopen) { colSheet(d.colopen); return; }
     if (d.colnew) { C.newOpen = true; homeSheet(); return; }
     if (d.colhome) { homeSheet(); return; }
@@ -157,5 +191,5 @@
 .cl-rm svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
-  window.collections = { pickerSheet, onSaveButton, homeSheet };
+  window.collections = { pickerSheet, onSaveButton, homeSheet, receivedSheet };
 })();

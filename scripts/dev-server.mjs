@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, normalize, extname } from "node:path";
+import { loadBrand, applyBrand, brandScript, applyManifest } from "./brand.mjs";
 
 const root = process.cwd();
 const port = Number(process.env.PORT || 3000);
@@ -19,7 +20,7 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/env.js") {
       res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
-      res.end(`window.__ENV__=${JSON.stringify(env)};`); return;
+      res.end(`window.__ENV__=${JSON.stringify(env)};${brandScript(await loadBrand(root))}`); return;
     }
     if (url.pathname === "/manus-routes.json") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -31,6 +32,9 @@ const server = createServer(async (req, res) => {
     let body;
     try { body = await readFile(file); }
     catch (_) { res.writeHead(404); res.end("Not found"); return; }
+    // 이름·문구는 brand.config.json에서 매번 다시 읽는다(고치면 새로고침만 하면 됨)
+    if (requested === "/index.html") body = applyBrand(body.toString("utf8"), await loadBrand(root));
+    if (requested === "/manifest.webmanifest") body = applyManifest(body.toString("utf8"), await loadBrand(root));
     res.writeHead(200, { "content-type": types[extname(file)] || "application/octet-stream" });
     res.end(body);
   } catch (_) { res.writeHead(500); res.end("Server error"); }

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="가문의 영광"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><!--BRAND-META--><title>가문의 영광 · 값은 낮게, 안목은 높게</title><!--/BRAND-META--><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* 스켈레톤 로딩: 데이터가 오기 전 화면 뼈대를 회색 블록으로 보여주고 빛이 지나가는 애니메이션 */
 .sk{display:block;background:linear-gradient(90deg,var(--sk1,#EDF1EE) 30%,var(--sk2,#F7F9F8) 50%,var(--sk1,#EDF1EE) 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite;border-radius:12px}
 @keyframes skMove{0%{background-position:100% 0}100%{background-position:0 0}}
@@ -13,7 +13,6 @@
 :is(.cu-sec,.ph,.cl-cover,.dt-hero,.cal-g,.rv-list,.peek) img:not(.ld),img.cal-img:not(.ld),img.rv-photo:not(.ld){background:linear-gradient(90deg,#EDF1EE 30%,#F7F9F8 50%,#EDF1EE 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.sk,img:not(.ld){animation:none!important}}
 </style></head><body>
-<title>가문의 영광 · 가성비 문화생활 지도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&text=%EC%BB%AC%EC%B2%98%EB%A7%B5&display=swap">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -597,6 +596,9 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .pv-ph span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.55);color:#fff;font-size:9.5px;font-weight:700;border-radius:6px;padding:1px 5px}
 .pv-ph .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);border:0;display:grid;place-items:center;padding:0}.pv-ph .x svg{width:12px;height:12px;stroke:#fff}
 .pv-add{aspect-ratio:1;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-content:center;text-align:center;cursor:pointer;color:var(--muted);margin:0}.pv-add b{font-size:22px;line-height:1}.pv-add small{font-size:10.5px}
+/* 공유 링크로 들어온 사람에게 보이는 안내 · 링크 직접 복사 칸 (2026-12-02) */
+.rcv-pill{display:inline-block;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--ink);font-size:13px;font-weight:600}
+.lk-in{width:100%;box-sizing:border-box;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:14px;background:#fff;color:var(--ink)}
 /* 오문완 (시안 '3. 오문완 카드 · 위치·정렬 조절') */
 .om{margin:-4px -2px 0;color:var(--ink)}
 .om-top{display:flex;align-items:center;justify-content:space-between;height:48px}.om-top h2{margin:0;font-size:17px;font-weight:600}
@@ -801,7 +803,7 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
   <div class="map" id="map" tabindex="0" aria-label="홍대입구역 주변 지도. 끌어서 이동, 휠이나 두 손가락으로 확대"><div id="gmap" class="gmap" aria-hidden="true"></div><div class="mapStatus" id="mapStatus" role="status"></div><div class="world" id="world"></div></div>
 
   <header class="head" id="head">
-    <h1 class="sr-only">가문의 영광</h1>
+    <h1 class="sr-only" id="appTitle">가문의 영광</h1>
     <div class="title topbar">
       <button class="searchbar" id="searchBtn" aria-label="장소·행사 검색"><span class="sb-logo" aria-hidden="true"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#FFFFFF"/><g transform="translate(60 63) scale(1.0) translate(-60 -61)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#F8D5E2" stroke="#AE4269" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#fff"/><circle cx="70" cy="54" r="4.8" fill="#fff"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><path d="M20 22 Q20 30 28 30 Q20 30 20 38 Q20 30 12 30 Q20 30 20 22 Z" fill="#F8D5E2"/><path d="M101 18 Q101 24 107 24 Q101 24 101 30 Q101 24 95 24 Q101 24 101 18 Z" fill="#2F7A4F"/><path d="M103 65 Q103 72 110 72 Q103 72 103 79 Q103 72 96 72 Q103 72 103 65 Z" fill="#F8D5E2"/><path d="M18 79 Q18 84 23 84 Q18 84 18 89 Q18 84 13 84 Q18 84 18 79 Z" fill="#2F7A4F"/></svg></span><span class="sb-ph">장소·행사 이름</span><span class="demo" id="demoModeBadge">시연 모드</span><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg></button>
       <button class="round" id="listBtn" aria-label="목록으로 보기"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="5" height="5" rx="1.6"/><rect x="3.5" y="14.5" width="5" height="5" rx="1.6"/><path d="M12 7h8.5M12 17h8.5"/></svg></button>
@@ -844,7 +846,13 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 <script src="/src/services/hours.js"></script>
 <script src="/src/services/maps.js"></script>
 <script src="/src/ui/placeSheet.js"></script>
+<script src="/src/ui/share.js"></script>
 <script>
+/* 앱 이름·문구: brand.config.json → window.__BRAND__ (빌드·개발 서버가 넣어 줌). 여기 값은 비상용 기본값 */
+const BRAND = (() => { const b = window.__BRAND__ || {}; return { appName: "가문의 영광", slogan: "", description: "", siteUrl: "", ...b, share: { placeText: "", collectionText: "", receivedPlace: "친구가 보낸 곳이에요", receivedCollection: "친구가 고른 후보", ...(b.share || {}) } }; })();
+window.BRAND = BRAND;
+document.getElementById("appTitle") && (document.getElementById("appTitle").textContent = BRAND.appName);
+
 /* ===== 기준값 ===== */
 const TODAY = "2026-11-02";
 const FILTER_TODAY = window.dataService.today();
@@ -1519,7 +1527,7 @@ function sheet(html,options={}){
 function closeSheet(){
   const s=$("#scrim"),wasPlace=Boolean(s.dataset.placeId);
   placeSheetController?.dispose();placeSheetController=null;s.hidden=true;s.innerHTML="";s.classList.remove("detail-scrim");delete s.dataset.placeId;
-  if(wasPlace){S.sel=null;renderMap();}
+  if(wasPlace){S.sel=null;S.fromShare=null;renderMap();}
 }
 function openNaverMap(name){window.open(`https://map.naver.com/p/search/${encodeURIComponent(name)}`,"_blank","noopener,noreferrer");}
 const discountBlock = id => { const d = discounts.find(x => x.ref===id); return d ? `<div class="sec"><h3>오늘 예약 가능한 할인 <span>${d.left?`남은 ${d.left}개`:"마감"}</span></h3>${dcCard(d)}</div>` : ""; };
@@ -1744,6 +1752,7 @@ function detail(id,level){
   const benL = f.rule ? [f.rule.l] : [...new Set((e.ben || []).map(r => r.l))];
   const canPlan = !e.end || isAlwaysOpen(e) || e.end >= REC_TODAY;
   sheet(`<div class="${tier(f.price)} dt">
+    ${S.fromShare === id ? `<p class="rcv-pill">${esc(BRAND.share.receivedPlace)}</p>` : ""}
     <div class="hero dt-hero" ${e.photo?`style="--hb:url('${esc(e.photo)}')"`:""}>${e.photo?`<img src="${esc(e.photo)}" alt="${e.is_public_culture?"행사 이미지":"제보 사진"}">`:EMOJI[e.genre]}<span class="badge">${e.genre} · ${e.is_public_culture?esc(e.source):rep?e.src:"예시 데이터"}</span>
       <button class="dt-ic dt-x" id="dX" aria-label="닫기">${ico.x}</button>
       <div class="dt-ics"><button class="dt-ic" id="dShare" aria-label="공유">${ico.share}</button><button class="dt-ic ${S.saved.has(id)?"on":""}" id="dSave" aria-label="${S.saved.has(id)?"찜함 · 묶음 고르기":"찜하기"}" aria-pressed="${S.saved.has(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></button></div>
@@ -1783,7 +1792,7 @@ function detail(id,level){
   $("#dNaver").onclick = () => openNaverMap(e.place||e.name);
   $("#dPlan") && ($("#dPlan").onclick = () => planSheet(id));
   if($("#dHomepage")) $("#dHomepage").onclick=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
-  $("#dShare").onclick = async () => { const url = `${location.href.split("#")[0]}#${id}`; try { await navigator.clipboard.writeText(url); toast("공유 링크를 복사했어요."); } catch (_) { toast("공유 링크는 데모에서만 안내해요."); } };
+  $("#dShare").onclick = () => shareLink({ title: e.name, text: BRAND.share.placeText ? `${BRAND.share.placeText} ${e.name}` : e.name, url: window.shareLinks.placeUrl(shareBase(), id) });
   $("#dVer").onclick = () => reviewSheet(id);
   $("#dReport").onclick = () => reportAbuse(id);
   if ($("#goProfile")) $("#goProfile").onclick = () => profileSheet(true);
@@ -2918,7 +2927,7 @@ function receiptData(month){
 function receiptHTML(month){
   const {rows, count, spent, saved, free, pc, ps, avgCount, avgSpend, who, y, m, movies} = receiptData(month);
   return `    <div class="receipt">
-      <div class="rc-head"><b>가문의 영광</b><small>${esc(window.dataService?.getNickname?.() || "회원")}님의 ${m}월 문화생활</small></div>
+      <div class="rc-head"><b>${esc(BRAND.appName)}</b><small>${esc(window.dataService?.getNickname?.() || "회원")}님의 ${m}월 문화생활</small></div>
       <div class="rc-rule"></div>
       ${rows.length ? rows.map(r => `<div class="rc-row"><span><small>${r.date.slice(5).replace("-",".")}</small> ${esc(r.name)}</span><span>${r.paid ? won(r.paid) : "무료"}${r.price > r.paid ? `<s>${won(r.price)}</s>` : ""}</span></div>`).join("")
         : '<p class="note" style="text-align:center;margin:14px 0">이번 달 기록이 아직 없어요.<br>다녀온 곳에 리뷰를 남기면 여기에 쌓여요.</p>'}
@@ -3256,12 +3265,12 @@ async function shareFontsReady(text){
    미리보기와 저장 이미지는 같은 캔버스 그리기를 쓴다(1080×1920 = 시안 216×384의 5배) */
 const OMW_KEY = "culturemap-omw-v2";
 const OMW_ON_DEFAULT = {date:true, title:true, place:true, genre:true, rating:true, paid:false, saved:false, nth:true, badge:false, memo:false, logo:true};
-const OMW_DEFAULT = {pos:"tr", align:"left", dark:true, inkAuto:true, big:"saved", on:OMW_ON_DEFAULT}; // inkAuto: 위젯 자리 사진 밝기로 글자색 자동
+const OMW_DEFAULT = {pos:"tr", align:"left", dark:true, inkAuto:true, big:"nth", on:OMW_ON_DEFAULT}; // 2026-12-02: 돈은 기본으로 앞에 내지 않는다(아낀 돈·낸 돈은 직접 고를 때만) // inkAuto: 위젯 자리 사진 밝기로 글자색 자동
 const OMW_CHIPS = [["date","날짜"],["title","행사명"],["place","다녀온 곳"],["genre","장르"],["rating","별점"],["paid","낸 돈"],["saved","아낀 돈"],["nth","이번 달 n번째"],["badge","대표 칭호"],["memo","한 줄 메모"],["logo","로고"]];
 const OMW_BIG = [["saved","아낀 돈"],["paid","낸 돈"],["nth","n번째"],["none","없음"]];
 const OMW_POS = [["tl","왼쪽 위"],["tr","오른쪽 위"],["bl","왼쪽 아래"],["br","오른쪽 아래"]];
 function omwPrefs(){
-  try { const p = JSON.parse(localStorage.getItem(OMW_KEY)); if (p && p.on) { const {dark, ...rest} = p; return {...OMW_DEFAULT, ...rest, inkAuto:true, on:{...OMW_ON_DEFAULT, ...p.on}, last:true}; } } catch(_) {}
+  try { const p = JSON.parse(localStorage.getItem(OMW_KEY)); if (p && p.on) { const {dark, ...rest} = p; const big = p.bigPicked || p.big !== "saved" ? p.big : "nth"; return {...OMW_DEFAULT, ...rest, big, inkAuto:true, on:{...OMW_ON_DEFAULT, ...p.on}, last:true}; } } catch(_) {}
   return {...OMW_DEFAULT, on:{...OMW_ON_DEFAULT}, last:false};
 }
 const DOW_KO = ["일","월","화","수","목","금","토"];
@@ -3302,7 +3311,7 @@ function omwImg(src){
 async function drawOmw(c, D, P, src){
   const K = 5, W = 216 * K, H = 384 * K; c.width = W; c.height = H; const g = c.getContext("2d");
   const font = (w, px) => `${w} ${px * K}px ${SHARE_FONT}`;
-  await shareFontsReady([D.dateText, D.it.name, D.place, D.it.genre, D.memo, D.badge, "원 아낌 원 냄 번째 문화생활 다녀온 곳 장르 별점 낸 돈 아낀 돈 이번 달 칭호 “”…"].join(" "));
+  await shareFontsReady([BRAND.appName, D.dateText, D.it.name, D.place, D.it.genre, D.memo, D.badge, "원 아낌 원 냄 번째 문화생활 다녀온 곳 장르 별점 낸 돈 아낀 돈 이번 달 칭호 “”…"].join(" "));
   const im = await omwImg(src);
   if (im) { const k = Math.max(W / im.width, H / im.height); g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); }
   else { const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#FFFAF3"); bg.addColorStop(1, genreCol(D.it.genre) + "66"); g.fillStyle = "#FFFAF3"; g.fillRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(0, 0, W, H); }
@@ -3346,10 +3355,10 @@ async function drawOmw(c, D, P, src){
   }
   if (on("memo")) textBlock(`“${D.memo}”`, 500, 9, 1.4, 1, 2);
   if (on("logo")) blocks.push({h: 11 * K + K, draw:(x, y) => {
-    g.font = font(700, 8); const tw = g.measureText("가문의 영광").width, iw = 9 * K, total = iw + 3 * K + tw, sx = right ? x - total : x, yy = y + K;
+    g.font = font(700, 8); const tw = g.measureText(BRAND.appName).width, iw = 9 * K, total = iw + 3 * K + tw, sx = right ? x - total : x, yy = y + K;
     g.save(); g.translate(sx, yy); g.scale(iw / 24, 11 * K / 30); g.fillStyle = ink;
     g.fill(new Path2D("M12 1C6 1 1.5 5.5 1.5 11.3 1.5 19 12 29 12 29s10.5-10 10.5-17.7C22.5 5.5 18 1 12 1z")); g.restore();
-    g.textAlign = "left"; g.fillText("가문의 영광", sx + iw + 3 * K, yy + (11 * K - 8 * K) / 2); g.textAlign = right ? "right" : "left";
+    g.textAlign = "left"; g.fillText(BRAND.appName, sx + iw + 3 * K, yy + (11 * K - 8 * K) / 2); g.textAlign = right ? "right" : "left";
   }});
   if (!blocks.length) return;
   const total = blocks.reduce((s, b) => s + b.h, 0) + GAP * (blocks.length - 1);
@@ -3381,7 +3390,7 @@ function omwSheet(id, date, opts = {}){
   const D = omwData(id, date); if (!D.it) { toast("이 기록의 행사 정보를 찾지 못해 카드를 만들 수 없어요."); return; }
   const P = omwPrefs();
   // 아낀 돈이 0원인데 처음 여는 카드면, 큰 숫자를 n번째로 시작한다
-  if (!P.last && P.big === "saved" && !D.saved) P.big = "nth";
+  
   const cands = [...new Set([...noteRefs(D.n).map(dpSrc), D.rev?.photo_url].filter(Boolean))];
   let src = cands[0] || null, pickerOpen = false;
   const back = opts.back || (() => { closeSheet(); renderPage(); });
@@ -3441,7 +3450,7 @@ function omwSheet(id, date, opts = {}){
   $("#omSave").onclick = () => saveCard(false);
   $("#omShare").onclick = async () => {
     await saveCard(true); // 공유한 카드도 기록에 남는다
-    try { localStorage.setItem(OMW_KEY, JSON.stringify({pos:P.pos, align:P.align, big:P.big, on:P.on})); } catch(_) {} // 다음엔 이 조합으로 시작
+    try { localStorage.setItem(OMW_KEY, JSON.stringify({pos:P.pos, align:P.align, big:P.big, bigPicked:true, on:P.on})); } catch(_) {} // 다음엔 이 조합으로 시작
     if (window.titleApi) window.titleApi.countShare(); // 칭호 '문화 영업사원'
     await drawing;
     let dataUrl; try { dataUrl = cv.toDataURL("image/jpeg", 0.92); } catch(_) { src = null; await redraw(); dataUrl = cv.toDataURL("image/jpeg", 0.92); toast("이 사진은 카드에 쓸 수 없어 배경으로 바꿨어요."); }
@@ -3656,7 +3665,7 @@ function recordPage(pg){
   pg.querySelectorAll("[data-rvedit2]").forEach(b => b.onclick = () => { const r = window.dataService.getMyReviews().find(x => x.id === b.dataset.rvedit2); if (r) reviewSheet(r.target_id, {edit:r, back: () => { closeSheet(); renderPage(); }}); });
   pg.querySelectorAll("[data-unplan]").forEach(b => b.onclick = () => { const d = diary(); delete d.plans[b.dataset.unplan]; saveDiary(d); toast("갈 날짜를 취소했어요."); re(); });
   $("#recReceipt") && ($("#recReceipt").onclick = () => { sheet(`<div class="sh-h"><h2>${m}월 영수증</h2><button class="x" id="rcX" aria-label="닫기">${ico.x}</button></div>${receiptHTML(month)}<div style="height:14px"></div>`); $("#rcX").onclick = closeSheet; });
-  $("#recShare").onclick = () => shareMonth(month);
+  $("#recShare").onclick = () => monthShareSheet(month);
 }
 
 function planSheet(id){
@@ -3676,15 +3685,26 @@ function planSheet(id){
     if (!S.saved.has(id)) window.dataService.saveTarget({target_type:"event", target_id:id}).then(r => { if (r.ok) S.saved.add(id); });
     refreshNotifications(); toast(`${v.slice(5).replace("-","월 ")}일에 가기로 했어요.`); back(); });
 }
+/* 한 달 기록 공유 전: 돈 항목은 기본으로 빼고, 넣고 싶을 때만 켠다 (2026-12-02) */
+function monthShareSheet(month){
+  const m = Number(month.split("-")[1]);
+  sheet(`<div class="sh-h"><h2>${m}월 기록 공유</h2><button class="x" id="msX" aria-label="닫기">${ico.x}</button></div>
+    <p class="note">이미지에 넣을 항목을 골라요. 다녀온 곳과 장르는 항상 들어가요.</p>
+    <label class="sw" for="msSpent"><span>쓴 금액 넣기</span><input type="checkbox" id="msSpent"></label>
+    <label class="sw" for="msSaved"><span>아낀 금액 넣기</span><input type="checkbox" id="msSaved"></label>
+    <div class="acts"><button class="blk w" id="msGo">이미지 만들기</button></div>`);
+  $("#msX").onclick = closeSheet;
+  $("#msGo").onclick = () => { const opt = { spent: $("#msSpent").checked, saved: $("#msSaved").checked }; closeSheet(); shareMonth(month, opt); };
+}
 /* 한 달 기록 공유 이미지(1080×1350) */
-async function shareMonth(month){
+async function shareMonth(month, opt = {}){
   const [y, m] = month.split("-").map(Number), recs = dayRecords(month), notes = diary().notes, R = receiptData(month);
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
   const font = (w, px) => `${w} ${px}px ${SHARE_FONT}`;
-  await shareFontsReady([`${y}년 ${m}월의 문화생활`, window.dataService.getNickname?.() || "회원", "다녀온 곳 쓴 금액 아낀 금액 서울시민 평균 한 달 회 관람 일월화수목금토", R.pc.source].join(" "));
+  await shareFontsReady([BRAND.appName, `${y}년 ${m}월의 문화생활`, window.dataService.getNickname?.() || "회원", "장르 가지 다녀온 곳 쓴 금액 아낀 금액 서울시민 평균 한 달 회 관람 일월화수목금토", R.pc.source].join(" "));
   g.fillStyle = "#fffdf7"; g.fillRect(0, 0, W, H);
   g.fillStyle = "#111"; g.font = font(800, 54); g.fillText(`${y}년 ${m}월의 문화생활`, 72, 120);
-  g.font = font(500, 32); g.fillStyle = "#777"; g.fillText(`${window.dataService.getNickname?.() || "회원"} · 가문의 영광`, 72, 170);
+  g.font = font(500, 32); g.fillStyle = "#777"; g.fillText(`${window.dataService.getNickname?.() || "회원"} · ${BRAND.appName}`, 72, 170);
   const gx = 72, gy = 230, cw = (W - 144) / 7, ch = 118, first = new Date(y, m-1, 1).getDay(), last = new Date(y, m, 0).getDate();
   g.font = font(600, 26); g.fillStyle = "#999"; ["일","월","화","수","목","금","토"].forEach((w,i) => g.fillText(w, gx + i*cw + 12, gy));
   const photos = {};
@@ -3699,7 +3719,13 @@ async function shareMonth(month){
   const by = gy + 24 + Math.ceil((first + last) / 7) * ch + 40;
   g.strokeStyle = "#c9c4b8"; g.setLineDash([10, 8]); g.lineWidth = 3; g.beginPath(); g.moveTo(72, by); g.lineTo(W-72, by); g.stroke(); g.setLineDash([]);
   const row = (label, val, yy, big) => { g.fillStyle = "#333"; g.font = font(600, big ? 40 : 34); g.fillText(label, 72, yy); g.textAlign = "right"; g.fillStyle = big ? "#1a7f4b" : "#111"; g.font = font(800, big ? 56 : 40); g.fillText(val, W-72, yy); g.textAlign = "left"; };
-  row("다녀온 곳", `${R.count}곳`, by + 70); row("쓴 금액", `${R.spent.toLocaleString()}원`, by + 135); row("아낀 금액", `${R.saved.toLocaleString()}원`, by + 215, true);
+  // 항상: 다녀온 곳·장르 / 고른 경우만: 쓴 금액·아낀 금액 (아낀 금액을 넣으면 그 줄을 크게)
+  const genres = new Set(Object.values(recs).flat().map(r => r.genre).filter(Boolean)).size;
+  const lines = [["다녀온 곳", `${R.count}곳`], ["장르", `${genres}가지`]];
+  if (opt.spent) lines.push(["쓴 금액", `${R.spent.toLocaleString()}원`]);
+  if (opt.saved) lines.push(["아낀 금액", `${R.saved.toLocaleString()}원`, true]);
+  const bigIdx = opt.saved ? lines.length - 1 : 0; let ly = by + 70;
+  lines.forEach((l, i) => { const big = i === bigIdx; if (big && i > 0) ly += 10; row(l[0], l[1], ly, big); ly += big ? 72 : 58; });
   g.fillStyle = "#999"; g.font = font(500, 26); g.fillText(`서울시민 평균 한 달 ${R.avgCount.toFixed(1)}회 관람 (${R.pc.source})`, 72, H - 60);
   const name = `culturemap-${month}.jpg`, dataUrl = c.toDataURL("image/jpeg", 0.92);
   const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
@@ -3916,6 +3942,27 @@ document.addEventListener("keydown", ev => { if (ev.key==="Escape"){ if (!$("#sc
 function persistPreferences(){
   window.dataService.update("app_state",{hideSamples:S.hideSamples,showDemo:S.showDemo,demoMode:S.demoMode,wdayPreview:S.wdayPreview,unlockAllTitles:Boolean(S.unlockAllTitles),bells:[...S.bells],collections:S.collections||[],prefs:{...S.prefs,regions:[...S.prefs.regions],genres:[...S.prefs.genres]}});
 }
+/* ===== 공유 링크 보내기·받기 (2026-12-02, src/ui/share.js) ===== */
+const shareBase = () => location.origin + location.pathname;
+function linkSheet(url){
+  sheet(`<div class="sh-h"><h2>링크 보내기</h2><button class="x" id="lkX" aria-label="닫기">${ico.x}</button></div>
+    <p class="note">아래 링크를 길게 눌러 복사한 뒤 카톡이나 DM에 붙여 넣어 주세요.</p>
+    <input class="lk-in" id="lkIn" readonly value="${esc(url)}" aria-label="공유 링크">
+    <div class="acts"><button class="blk w" id="lkDone">닫기</button></div>`);
+  $("#lkX").onclick = $("#lkDone").onclick = closeSheet;
+  const inp = $("#lkIn"); inp.onfocus = () => inp.select(); inp.focus();
+}
+const shareLink = data => window.shareLinks.shareOrCopy(data, { toast, showLink: linkSheet });
+window.shareLink = shareLink; window.shareBase = shareBase;
+function handleIncoming(){
+  const inc = window.shareLinks.parseIncoming(location.search, location.hash); if (!inc) return;
+  try { history.replaceState(null, "", window.shareLinks.cleanUrl(location.href)); } catch (_) {}
+  S.noticeShown = true; // 지도 사용법 안내 토스트가 링크 안내를 덮지 않게
+  if (inc.type === "collection") { window.collections.receivedSheet(inc); return; }
+  const it = findAny(inc.id);
+  if (!it) { toast("보낸 곳이 지금은 지도에 없어요. 행사가 끝났을 수 있어요."); return; }
+  S.fromShare = inc.id; S.tab = "map"; render(); centerOn(it.x, it.y); detail(inc.id);
+}
 function applyDataState(){
   const ds=window.dataService;
   if(ds.mode!=="remote") return;
@@ -3974,6 +4021,9 @@ window.dataService.ready.finally(()=>{ if(!S.dataReady){ S.dataReady=true; if(S.
 window.addEventListener("geojimap:data-ready",applyDataState);
 render();
 window.dataService.ready.then(result=>{ if(result.ok && window.dataService.takeRecovery()){ applyDataState(); S.noticeShown=true; S.tab="me"; render(); newPasswordSheet(); return; } if(result.ok){ applyDataState(); const notice=window.dataService.takeAuthNotice(); if(notice){ S.noticeShown=true; toast(notice); if(!isGuest()){ S.tab="me"; render(); } } else if(result.mode==="remote") toast("Supabase 연결 완료 · 데이터를 불러왔어요."); } else toast("Supabase 연결이 완료되지 않았어요. 익명 인증과 환경변수를 확인해 주세요."); });
+// 데이터 준비 + 모든 스크립트(찜 묶음 등) 로드가 끝난 뒤 공유 링크를 연다. 비밀번호 재설정 화면이 떠 있으면 건너뜀
+Promise.all([window.dataService.ready, document.readyState === "complete" ? null : new Promise(ok => window.addEventListener("load", ok, { once: true }))])
+  .then(() => setTimeout(() => { if (S.tab === "me" && !$("#scrim").hidden) return; handleIncoming(); }, 0));
 if (window.mapsService) {
   window.mapsService.onChange(applyView);
   // 지도를 움직이다 멈추면 화면 안의 핀만 다시 그린다

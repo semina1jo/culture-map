@@ -1,0 +1,13 @@
+{
+  "_설명": "앱 이름과 바깥에 보이는 문구는 여기서만 고치면 됩니다. 저장 후 다시 배포하면 링크 미리보기(카톡 등), 브라우저 탭 제목, 홈 화면 앱 이름, 공유 이미지·공유 문구에 모두 반영돼요. (칭호 '가문의 영광'은 칭호 이름이라 여기서 바뀌지 않아요)",
+  "appName": "가문의 영광",
+  "slogan": "값은 낮게, 안목은 높게",
+  "description": "무료·할인 문화를 지도에서 찾아요",
+  "siteUrl": "https://culture-map-zeta.vercel.app",
+  "share": {
+    "placeText": "여기 같이 갈래?",
+    "collectionText": "후보 골라봤어. 어디가 좋아?",
+    "receivedPlace": "친구가 보낸 곳이에요",
+    "receivedCollection": "친구가 고른 후보"
+  }
+}
