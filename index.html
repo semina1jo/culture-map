@@ -3731,9 +3731,9 @@ function recordPage(pg){
       <input type="month" id="recYmIn" value="${month}" max="${shiftYM(REC_TODAY.slice(0,7), 12)}" aria-label="연도·월 입력" class="sr-only">
       <button class="out sm" data-recm="${shiftYM(month,1)}" aria-label="다음 달">›</button>
       ${month !== REC_TODAY.slice(0,7) ? '<button class="linkbtn rc-today" id="recToday">오늘</button>' : ""}</div>`;
-  const calView = `<div class="cal-w">${["일","월","화","수","목","금","토"].map(w => `<span>${w}</span>`).join("")}</div>
+  const calView = `<div class="card rc-cal"><div class="cal-w">${["일","월","화","수","목","금","토"].map(w => `<span>${w}</span>`).join("")}</div>
     <div class="cal-g">${cells.join("")}</div>
-    <div class="cal-leg"><span><b>🖼️</b> 다녀온 곳 (포스터 · 없으면 내 사진)</span><span><i class="p"></i> 내 일정</span><span><i class="e"></i> 마감</span></div>
+    <div class="cal-leg"><span><b>🖼️</b> 다녀온 곳 (포스터 · 없으면 내 사진)</span><span><i class="p"></i> 내 일정</span><span><i class="e"></i> 마감</span></div></div>
     <div class="card day-p"><h3>${sm}월 ${sd}일${S.recDay === REC_TODAY ? " · 오늘" : ""}</h3>
       ${dayR.map(x => dayRecordHTML(S.recDay, x)).join("")}
       ${dayP.map(x => x.type === "plan"
@@ -4263,5 +4263,6 @@ document.addEventListener("change", ev => {
 <script src="/src/ui/titles.js"></script>
 <script src="/src/ui/motion.js"></script>
 <script src="/src/ui/backnav.js"></script>
+<script src="/src/ui/dragscroll.js"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("/sw.js").catch(()=>{});});}</script>
 </body></html>

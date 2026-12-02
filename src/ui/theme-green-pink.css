@@ -491,3 +491,10 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
 @keyframes moSkIn{from{opacity:.35}to{opacity:1}}
 @keyframes moPinIn{from{opacity:0}to{opacity:1}}
 @keyframes moStag{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* 기록 탭 (2026-12-03): 흰 바탕에 글자만 떠 보이지 않게 — 바탕에 아주 옅은 그린을 깔고, 달력·25구 지도를 흰 카드에 담는다(최소한만) */
+.page:has(.rc-nav){background:color-mix(in srgb,var(--accent) 5%,#fff)}
+.page:has(.rc-nav) .seg2{background:color-mix(in srgb,var(--accent) 8%,#fff)}
+.rc-cal{margin-top:0;padding:12px 10px 8px}
+.rc-cal .cal-leg{margin:10px 0 2px;flex-wrap:wrap;row-gap:4px}
+.page:has(.rc-nav) .gv{background:#fff;border:1px solid var(--line);border-radius:24px;padding:14px 12px;box-shadow:0 2px 12px rgba(var(--sh),.05)}

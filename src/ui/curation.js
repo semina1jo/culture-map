@@ -254,13 +254,42 @@
      근거: 2025년 소셜 게시물에서 ✨·👉·🔥가 가장 많이 쓰였고(Buffer), 인스타그램 소개글은 📍(위치)·📸(사진)처럼
      내용을 한 글자로 요약하는 이모지를 쓰는 패턴. 그래서 제목 끝에 뜻이 바로 읽히는 이모지 하나만 붙인다 */
   const EMO = { evening: "🌙", quick: "⏰", rain: "☔", lastcall: "⏳", weekend: "😎", wday: "🎬", date: "💕", friend: "🙌", solo: "🎧", photo: "📸", vibe: "✨", exp: "🎨", local: "📍", freeexh: "🖼️", festival: "🎉", popup: "🔥" };
-  // 이모지가 혼자 다음 줄로 떨어지지 않게 마지막 낱말과 묶는다
-  const withEmo = (title, emo) => {
+  /* 제목 줄바꿈 (2026-12-03): 두 줄이 될 때 글자 수가 아니라 '의미 덩어리' 사이에서만 넘어가게 한다.
+     '|'가 끊어도 되는 자리. 한 줄에 다 들어가면 그대로 한 줄. 이모지는 마지막 덩어리에 붙는다.
+     제목 문구를 바꾸면 여기도 같이 바꿀 것(합친 문장이 제목과 다르면 자동 줄바꿈으로 돌아감) */
+  const SEG = {
+    evening: "하루 끝에|가볍게 즐기는 문화생활",
+    quick: "약속 전 1시간,|짧고 굵게 즐기기",
+    rain: "비 오는 날,|날씨 걱정 없는|실내 문화생활",
+    lastcall: "이번 주가 마지막!|놓치면 아쉬운 문화생활",
+    weekend: "돈이 없어도 당당한|'무지출' 주말 문화생활",
+    wday: "수요일|문화가 있는 날",
+    date: "데이트 코스 리뷰 1위!|돈 안 쓰고 분위기 내는 곳",
+    friend: "친구와 함께 가면|더 재밌는 곳",
+    solo: "혼자 가서 조용히|사색하기 좋은|숨은 아지트",
+    photo: "사진첩 용량 주의!|찍기만 하면|인생샷 나오는 곳",
+    vibe: "조명과 음악까지|완벽한 분위기 맛집",
+    exp: "직접 만들고 경험하는|이색 체험",
+    freeexh: "서울에서 꼭 가봐야 할|무료 전시",
+    festival: "이번 주말|서울에서 열리는 축제",
+    popup: "요즘 가장 핫한|팝업스토어",
+  };
+  const segsOf = (key, title) => {
+    const seg = SEG[key] && SEG[key].split("|");
+    if (seg && seg.join(" ") === title) return seg;
+    if (key === "local") { const i = title.indexOf(" "); if (i > 0) return [title.slice(0, i), title.slice(i + 1)]; }
+    return null;
+  };
+  const withEmo = (title, emo, key) => {
+    const em = emo ? `&nbsp;<span class="cu-emo" aria-hidden="true">${emo}</span>` : "";
+    const seg = segsOf(key, title);
+    if (seg) return seg.map((x, i) => `<span class="cu-seg">${esc(x)}${i === seg.length - 1 ? em : ""}</span>`).join(" ");
+    // 정해 둔 덩어리가 없으면: 이모지가 혼자 다음 줄로 떨어지지 않게 마지막 낱말과 묶는다
     const t = esc(title); if (!emo) return t;
     const i = t.lastIndexOf(" ");
-    return `${i >= 0 ? t.slice(0, i + 1) : ""}<span class="cu-nw">${i >= 0 ? t.slice(i + 1) : t}&nbsp;<span class="cu-emo" aria-hidden="true">${emo}</span></span>`;
+    return `${i >= 0 ? t.slice(0, i + 1) : ""}<span class="cu-nw">${i >= 0 ? t.slice(i + 1) : t}${em}</span>`;
   };
-  const ttl = t => withEmo(t.title, EMO[t.key]);
+  const ttl = t => withEmo(t.title, EMO[t.key], t.key);
   const demoBadge = '<span class="cu-demo">예시 데이터</span>';
   function section(t, used, kind, min = 5) {
     const list = pick(t.items, used, 10);
@@ -452,7 +481,7 @@
 .cu-gc .cu-gp b{font-family:var(--f2,var(--f));font-size:14px;font-weight:700;color:var(--ink)}
 .cu-gc .cu-gp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 제목 이모지: 글자 높이에 맞춰 살짝 작게 */
-.cu-nw{white-space:nowrap}
+.cu-nw{white-space:nowrap}.cu-seg{white-space:nowrap}
 .cu-emo{font-size:.92em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400}
 /* 작은 화살표 버튼도 손가락으로 누르기 쉽게(보이는 크기는 그대로, 누르는 영역 44px) */
 .cu-more{position:relative}
