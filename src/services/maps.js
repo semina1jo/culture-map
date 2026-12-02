@@ -35,14 +35,13 @@
   /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 지도. 키·가입·결제가 없다 =====
      앱은 구글 지도 객체의 몇 가지 메서드만 쓰므로, 같은 이름의 메서드를 가진 얇은 겉옷(gmLike)을 씌워서 넘긴다 */
   let provider = null; // "google" | "lite" | "none"
-  const LITE_KEY = "gamun-map-lite";
+  // (2026-12-03) 비상용 켜기 스위치: 저장하지 않는다. 새로고침하면 늘 구글 지도로 다시 시작(끄는 걸 따로 할 필요 없게)
+  try { localStorage.removeItem("gamun-map-lite"); } catch (_) {} // 예전 버전이 남긴 저장값 정리
   function liteWanted() {
-    try { if (new URLSearchParams(location.search).get("map") === "lite") return true; } catch (_) {}
-    try { return localStorage.getItem(LITE_KEY) === "1"; } catch (_) { return false; }
+    try { return new URLSearchParams(location.search).get("map") === "lite"; } catch (_) { return false; }
   }
-  // 시연 기능 스위치: 켜면 그 자리에서 기본 지도로 바꾸고, 끄면 새로고침해서 구글 지도로 돌아간다
+  // 켜면 그 자리에서 기본 지도로 바꾼다. 끄면 새로고침해서 구글 지도로 돌아간다
   function setLite(on) {
-    try { on ? localStorage.setItem(LITE_KEY, "1") : localStorage.removeItem(LITE_KEY); } catch (_) {}
     if (on && provider !== "lite") { clearTimeout(timer); startLite(""); }
     if (!on && provider === "lite") location.reload();
   }
@@ -115,7 +114,7 @@
     started = true;
     const url = scriptUrl();
     // 시연 대비: 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 바로 기본 지도로 연다
-    // 시연 기능 '기본 지도로 보기'를 켰거나(이 기기에 저장) 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 기본 지도로 연다
+    // 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 기본 지도로 연다 (설정 스위치는 저장하지 않음)
     if (liteWanted()) { startLite(""); return ready; }
     if (!url) { fail("Google 지도 환경변수가 아직 설정되지 않았어요"); return ready; }
     provider = "google";
@@ -227,5 +226,5 @@
     const destination = item && item.lat && item.lng ? `${item.lat},${item.lng}` : encodeURIComponent(item && (item.place || item.address) || "홍대입구역");
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   }
-  global.mapsService = { get provider() { return provider; }, get liteOn() { return liteWanted(); }, setLite, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
+  global.mapsService = { get provider() { return provider; }, get liteOn() { return provider === "lite"; }, setLite, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
 })(window);
