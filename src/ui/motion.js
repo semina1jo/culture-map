@@ -102,39 +102,47 @@
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
 
-  /* 기록 탭 통계 숫자: 앱을 연 뒤 처음 화면에 보일 때 한 번만 0부터 올라간다 (2026-12-02)
-     다시 보일 때(다른 탭 갔다 오기, 기간 바꾸기 등)는 바로 최종 숫자. 숫자 모양(쉼표·원·곳·개)은 그대로 */
+  /* 기록 탭 통계 숫자 카운트업 (2026-12-02, 같은 날 기준 보강)
+     - 숫자 하나하나를 '보기(월·년·전체) + 항목'(예: 년·쓴 금액)으로 구분해, 앱을 연 뒤 그 숫자가 0이 아닌 값으로 처음 보일 때 한 번만 0부터 올라간다
+     - 0인 숫자는 센 것으로 치지 않는다 → 이번 달이 0원이어도 '년'·'전체'로 바꾸면 처음 보는 숫자라 올라간다
+     - 이미 올라간 숫자는 탭을 오가거나 기간을 다시 골라도 바로 나온다. 화면 밖이면 스크롤해서 보일 때 시작 */
   (function statsCountUp() {
     if (reduce() || !("IntersectionObserver" in window)) return;
-    const SEL = ".st .st-big, .st .st-nums b, .mt-card .st-big";
-    let done = false, io = null, armed = null;
+    const seen = new Set();
     const parts = el => { const t = el.textContent, m = t.match(/\d[\d,]*/); return m ? { pre: t.slice(0, m.index), n: Number(m[0].replace(/,/g, "")), post: t.slice(m.index + m[0].length) } : null; };
-    const run = () => {
-      done = true; mo.disconnect(); if (io) io.disconnect();
-      (armed || []).forEach(({ el, p }) => {
-        if (!el.isConnected) return;
-        const t0 = performance.now(), dur = p.n > 0 ? 800 : 0;
-        const step = now => {
-          const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); // 빨리 올라가다 천천히 멈춤
-          el.textContent = p.pre + Math.round(p.n * e).toLocaleString() + p.post;
-          if (k < 1) requestAnimationFrame(step); else el.style.fontVariantNumeric = "";
-        };
-        requestAnimationFrame(step);
-      });
+    const txt = el => (el ? el.textContent : "").replace(/\s+/g, " ").trim();
+    // 숫자 이름: 기간(섹션 제목) + 항목 이름
+    const keyOf = (el, scope) => {
+      const card = el.closest(".mt-card");
+      if (card) return "title|" + txt(card.querySelector("h3")).replace(txt(el), "");
+      const label = el.classList.contains("st-big") ? txt(el.closest("h3")).replace(txt(el), "") : txt(el.parentElement.querySelector("small"));
+      const period = typeof S !== "undefined" && S.recPeriod ? S.recPeriod : "m"; // 월(m)·년(y)·전체(all) 보기마다 따로
+      return period + "|" + label;
     };
-    const arm = () => {
-      const box = document.querySelector(".st"); if (!box || done) return;
-      const els = [...document.querySelectorAll(SEL)].map(el => ({ el, p: parts(el) })).filter(x => x.p);
-      if (!els.length) return;
-      armed = els;
-      els.forEach(({ el, p }) => { el.style.fontVariantNumeric = "tabular-nums"; el.textContent = p.pre + "0" + p.post; }); // 보이기 전엔 0으로 대기
-      if (io) io.disconnect();
-      io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) run(); }, { threshold: 0.25 });
+    const play = list => list.forEach(({ el, p, key }) => {
+      seen.add(key);
+      if (!el.isConnected) return;
+      const t0 = performance.now(), dur = 800;
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); // 빨리 올라가다 천천히 멈춤
+        if (!el.isConnected) return;
+        el.textContent = p.pre + Math.round(p.n * e).toLocaleString() + p.post;
+        if (k < 1) requestAnimationFrame(step); else el.style.fontVariantNumeric = "";
+      };
+      requestAnimationFrame(step);
+    });
+    const arm = box => {
+      const list = [...box.querySelectorAll(".st-big, .st-nums b")].map(el => ({ el, p: parts(el) }))
+        .filter(x => x.p && x.p.n > 0).map(x => ({ ...x, key: keyOf(x.el, box) })).filter(x => !seen.has(x.key));
+      if (!list.length) return;
+      list.forEach(({ el, p }) => { el.style.fontVariantNumeric = "tabular-nums"; el.textContent = p.pre + "0" + p.post; }); // 보이기 전엔 0으로 대기
+      const io = new IntersectionObserver(es => { if (!es.some(x => x.isIntersecting)) return; io.disconnect(); play(list.filter(x => !seen.has(x.key))); }, { threshold: 0.25 });
       io.observe(box);
     };
-    // 기록 탭이 그려질 때마다 확인(그리기 전에 실행되므로 최종 숫자가 먼저 깜빡이지 않음). 한 번 세면 그만 본다
-    const mo = new MutationObserver(() => { const box = document.querySelector(".st"); if (box && !box.dataset.moArmed) { box.dataset.moArmed = "1"; arm(); } });
-    mo.observe(document.body, { childList: true, subtree: true });
+    // 통계가 새로 그려질 때마다(탭 진입·기간 바꾸기) 확인. 그리기 직후·화면 표시 전에 실행돼 최종 숫자가 먼저 깜빡이지 않는다
+    new MutationObserver(() => {
+      document.querySelectorAll(".st, .mt-card").forEach(box => { if (box.dataset.moArmed) return; box.dataset.moArmed = "1"; arm(box); });
+    }).observe(document.body, { childList: true, subtree: true });
   })();
 
   /* 리뷰 버튼형 항목: 눌러서 켤 때만 한 번 튄다 (처음 열 때 이미 켜진 항목은 그대로, 2026-12-02) */
