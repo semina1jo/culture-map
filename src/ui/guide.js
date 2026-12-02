@@ -3,7 +3,10 @@
    - guide.once(steps): 아직 안 본 단계만 차례로 보여 준다. 단계 = {key, target: 선택자|함수, text, title?}
    - 대상이 화면에 없으면 그 단계는 건너뛰고 '본 것'으로 치지 않는다(다음에 다시 기회)
    - 설정의 '이용 안내 다시 보기' → guide.reset()
-   - 화면을 누르면 다음/닫기. 아래 화면은 눌리지 않게 막는다 */
+   - 화면을 누르면 다음/닫기. 아래 화면은 눌리지 않게 막는다
+   - (2026-12-03) visual: 말풍선 위쪽에 넣는 그림 HTML(코드에서 정의, 사용자 입력 아님) — 글보다 그림으로 먼저 보이게
+   - (2026-12-03) enter(): 그 단계를 보여 주기 전에 실제 화면을 연다(예: 혜택 입력 창). 열리는 시간(ms)을 돌려주면 그만큼 기다린다
+     leave(reason): 그 단계를 떠날 때. reason = "next" | "skip" | "done" */
 (function () {
   const KEY = "gamun-guide-v1";
   const seen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
@@ -16,9 +19,24 @@
   const exists = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const reduceMo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const leave = (state, reason) => {
+    const st = state.steps[state.i];
+    if (st && st.leave && state.entered.has(state.i)) { try { st.leave(reason); } catch (_) {} }
+  };
   function render(state) {
     const app = document.querySelector(".app") || document.body;
-    const step = state.steps[state.i], el = find(step.target);
+    const step = state.steps[state.i];
+    if (step.enter && !state.entered.has(state.i)) {
+      state.entered.add(state.i);
+      let ms = 0; try { ms = step.enter() || 0; } catch (_) {}
+      if (ms) {
+        if (state.wrap) state.wrap.querySelector(".gd-bub").style.visibility = "hidden";
+        clearTimeout(state.wait); state.wait = setTimeout(() => { if (active === state) render(state); }, ms);
+        return;
+      }
+    }
+    if (state.wrap) state.wrap.querySelector(".gd-bub").style.visibility = "";
+    const el = find(step.target);
     const floating = !exists(el) && step.float; // 가리킬 대상이 없으면 화면 가운데에 말풍선만(예: 지금 보이는 핀이 없을 때)
     if (!exists(el) && !floating) { state.i++; return state.i < state.steps.length ? render(state) : close(state, false); }
     if (!floating) {
@@ -44,7 +62,10 @@
       wrap.addEventListener("pointerdown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
       wrap.onclick = ev => {
         ev.stopPropagation();
-        if (ev.target.closest(".gd-skip")) { state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
+        if (state.wait && state.wrap.querySelector(".gd-bub").style.visibility === "hidden") return; // 화면이 열리는 중
+        if (ev.target.closest(".gd-skip")) { leave(state, "skip"); state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
+        const last = state.i + 1 >= state.steps.length;
+        leave(state, last ? "done" : "next");
         state.i++;
         if (state.i < state.steps.length) render(state); else close(state, true);
       };
@@ -83,7 +104,7 @@
     bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
     bub.style.bottom = !floating && !below ? `${a.height - box.y + pad + 12}px` : "auto";
     bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
-      ${step.title ? `<b>${esc(step.title)}</b>` : ""}<p>${esc(step.text)}</p>
+      ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
       <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
     if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
 
@@ -103,9 +124,9 @@
       if (active) return false;
       const s = seen(), todo = steps.filter(x => !s[x.key]);
       if (!todo.length) return false;
-      if (!todo.some(x => x.float || exists(find(x.target)))) return false;
+      if (!todo.some(x => x.float || x.enter || exists(find(x.target)))) return false;
       const t = document.getElementById("toast"); if (t) t.hidden = true; // 안내 메시지와 겹치지 않게
-      active = { steps: todo, i: 0, onDone };
+      active = { steps: todo, i: 0, onDone, entered: new Set() };
       render(active);
       return true;
     },

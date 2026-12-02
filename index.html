@@ -3945,11 +3945,11 @@ function profileSheet(fromToggle){
   sheet(`<div class="sh-h"><h2>내 혜택 정보</h2><button class="x" id="prX" aria-label="닫기">${ico.x}</button></div>
     <p class="note">받을 수 있는 무료·할인을 고르는 데만 써요. 행사 요금 문구와 국공립 문화시설 감면 기준에 실제로 쓰이는 항목만 물어봐요.</p>
     <form id="prF" novalidate>
-      <div class="flab" style="margin-top:14px">기본 정보 (필수)</div>
+      <div id="prBasic"><div class="flab" style="margin-top:14px">기본 정보 (필수)</div>
       <label for="prB">생년월일 · 만 나이로 계산</label><input id="prB" type="date" max="${TODAY}" value="${P.birth}">
       <label for="prG">거주 자치구 · 구민 할인 판정</label><select id="prG">${guOpts}</select>
       <label for="prSt">학생 여부</label><select id="prSt">${Object.entries(STUDENT_L).map(([v,l])=>`<option value="${v}" ${P.student===v?"selected":""}>${l}</option>`).join("")}</select>
-      <label class="sw" for="prSo"><span>현역 군 복무 중</span><input type="checkbox" id="prSo" ${P.soldier?"checked":""}></label>
+      <label class="sw" for="prSo"><span>현역 군 복무 중</span><input type="checkbox" id="prSo" ${P.soldier?"checked":""}></label></div>
       <div class="flab" style="margin-top:16px">추가 정보 (선택 · 입력하지 않아도 돼요)</div>
       <p class="note" style="margin:0 0 4px">국공립 미술관·공연장 감면과 기관별 할인을 찾는 데 써요. 이 기기와 내 계정에만 저장되고, 현장에서는 증빙이 필요해요.</p>
       <label class="sw" for="prD"><span>장애인 등록 <small class="note">(선택)</small></span><input type="checkbox" id="prD" ${P.disabled?"checked":""}></label>
@@ -4090,15 +4090,38 @@ function persistPreferences(){
 }
 /* ===== 이용 안내 말풍선 (2026-12-02, src/ui/guide.js) =====
    기능을 처음 만날 때 한 번만. 문구는 여기서 고친다 */
+const GV_PIN = (t, label) => `<span class="gv-pin ${t}">${label}</span>`;
 const GUIDE = {
-  price:   { key: "price",   target: "#cPrice", title: "가격 범위", text: "처음엔 만 원 이하만 보여요. 여기서 3만 원까지 넓혀 볼 수 있어요." },
+  price:   { key: "price",   target: "#cPrice", title: "가격 범위",
+    visual: `<div class="gv-range"><div class="gv-track"><i class="gv-fill"></i><i class="gv-ext"></i><i class="gv-knob"></i></div><div class="gv-ticks"><span>무료</span><span>5천</span><span class="on">1만<em>기본</em></span><span>3만</span></div></div>`,
+    text: "처음엔 만 원 이하만 보여요. 눌러서 3만 원까지 넓힐 수 있어요." },
   // 지금 화면에 보이는 핀(없으면 작은 점) 중 가운데에 가까운 것. 하나도 없으면 화면 가운데 말풍선(float)
-  pins:    { key: "pins",    float: true, target: () => { const cand = [...document.querySelectorAll("#world .pin:not(.cluster), #world .pdot")].map(el => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.top > 150 && r.bottom < innerHeight - 110 && r.left > 0 && r.right < innerWidth); cand.sort((a, b) => Math.abs(a.r.top - innerHeight / 2) - Math.abs(b.r.top - innerHeight / 2)); return cand[0] ? cand[0].el : null; }, title: "핀 색은 가격이에요", text: "하늘색은 무료, 주황색은 5천 원 이하, 보라색은 그보다 비싼 곳이에요. 지도를 줄이면 상설 전시관·무료 공간은 작은 점으로 보여요." },
-  benefit: { key: "benefit", target: "#cBen", title: "내 혜택 적용", text: "생년월일·거주 구·학생 여부를 한 번 넣어 두면, 내가 받을 수 있는 할인가로 보여 줘요." },
-  plan:    { key: "plan",    target: "#dPlan", title: "찜과 일정", text: "♥ 찜은 일단 모아 두기예요. ‘일정 잡기’로 날짜를 정하면 기록 탭 달력에 계획으로 남고, 날짜가 지나면 다녀왔는지 물어봐요." },
-  record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요", text: "다녀온 곳에 리뷰를 남기면 이 달력에 그날의 기록으로 쌓여요. 날짜를 누르면 그날 기록을 볼 수 있고, 아래 통계와 칭호도 함께 채워져요." },
-  omw:     { key: "omw",     target: "#rwOmw", title: "오문완 카드", text: "‘오늘 문화생활 완료’ 카드예요. 내 사진 위에 오늘 다녀온 곳과 기록을 얹어 스토리에 올릴 수 있어요." },
-  dogam:   { key: "dogam",   target: () => [...document.querySelectorAll(".dg-tile:not(.on)")].find(el => !el.querySelector("b.m")), title: "칭호 여는 법", text: "아직 못 연 칭호를 누르면 여는 조건을 볼 수 있어요. ‘숨은 칭호’는 열려야 조건이 공개돼요." },
+  pins:    { key: "pins",    float: true, target: () => { const cand = [...document.querySelectorAll("#world .pin:not(.cluster), #world .pdot")].map(el => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.top > 150 && r.bottom < innerHeight - 110 && r.left > 0 && r.right < innerWidth); cand.sort((a, b) => Math.abs(a.r.top - innerHeight / 2) - Math.abs(b.r.top - innerHeight / 2)); return cand[0] ? cand[0].el : null; }, title: "핀 색은 가격이에요",
+    // 실제 핀과 같은 가격 단계 클래스(t-free·t-low·t-mid)를 써서 테마 색이 바뀌어도 안내 색이 따라간다
+    visual: () => `<ul class="gv-pins">
+      <li>${GV_PIN("t-free", "무료")}<b>무료</b></li>
+      <li>${GV_PIN("t-low", "3,000원")}<b>5천 원 이하</b></li>
+      <li>${GV_PIN("t-mid", "8,000원")}<b>5천 원 초과</b></li>
+      <li class="gv-dots"><span><i class="t-free"></i><i class="t-low"></i><i class="t-mid"></i></span><b>작은 점</b><small>상설 전시관·무료 공간</small></li></ul>`,
+    text: "지도를 줄이면 핀이 작은 점으로 바뀌어요. 색 규칙은 똑같아요." },
+  // 실제 '내 혜택 정보' 입력 창을 열어 놓고 그 위에서 안내한다. 끝까지 보면 창을 그대로 둬서 바로 입력할 수 있게, 건너뛰면 닫는다
+  benefit: { key: "benefit", target: "#prBasic", title: "내 혜택 적용",
+    enter: () => { if (!$("#scrim").hidden) return 0; profileSheet(); S.guideBenSheet = true; return 420; },
+    leave: reason => { if (!S.guideBenSheet) return; S.guideBenSheet = false; if (reason !== "done") closeSheet(); },
+    visual: `<div class="gv-ben"><span class="gv-was">정가 6,000원</span><span class="gv-arr" aria-hidden="true">→</span><span class="gv-now">🎟️ 내 혜택가 <b>무료</b></span></div>`,
+    text: "이 기본 정보만 한 번 넣어 두면, 받을 수 있는 할인가로 바꿔서 보여 줘요." },
+  plan:    { key: "plan",    target: "#dPlan", title: "찜과 일정",
+    visual: `<div class="gv-two"><div><span class="gv-ic gv-heart">♥</span><b>찜</b><small>일단 모아 두기</small></div><div><span class="gv-ic">📅</span><b>일정 잡기</b><small>날짜를 정하면 달력에</small></div></div>`,
+    text: "날짜가 지나면 다녀왔는지 물어봐요." },
+  record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요",
+    visual: `<div class="gv-flow"><span><i>✍️</i>리뷰</span><em aria-hidden="true">→</em><span><i>📅</i>달력 기록</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
+    text: "날짜를 누르면 그날의 기록을 다시 볼 수 있어요." },
+  omw:     { key: "omw",     target: "#rwOmw", title: "오문완 카드",
+    visual: `<div class="gv-omw"><div class="gv-omw-w"><small>오늘 문화생활 완료</small><b>빛과 종이 사진전</b><span>무료 · 12월 3일</span></div></div>`,
+    text: "‘오늘 문화생활 완료’ 카드예요. 내 사진 위에 오늘 다녀온 곳을 얹어 스토리에 올려요." },
+  dogam:   { key: "dogam",   target: () => [...document.querySelectorAll(".dg-tile:not(.on)")].find(el => !el.querySelector("b.m")), title: "칭호 여는 법",
+    visual: `<div class="gv-flow"><span><i>🔒</i>잠긴 칭호</span><em aria-hidden="true">→</em><span><i>👆</i>누르기</span><em aria-hidden="true">→</em><span><i>📜</i>여는 조건</span></div>`,
+    text: "‘숨은 칭호’는 열려야 조건이 공개돼요." },
 };
 window.GUIDE = GUIDE;
 const guideLater = (steps, ms = 450) => setTimeout(() => { if (window.guide) window.guide.once(steps); }, ms);
