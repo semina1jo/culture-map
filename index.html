@@ -3705,7 +3705,7 @@ function recordPage(pg){
   pg.querySelectorAll("[data-rvnew]").forEach(b => b.onclick = () => reviewSheet(b.dataset.rvnew, {back: () => { closeSheet(); renderPage(); }}));
   pg.querySelectorAll("[data-rvedit2]").forEach(b => b.onclick = () => { const r = window.dataService.getMyReviews().find(x => x.id === b.dataset.rvedit2); if (r) reviewSheet(r.target_id, {edit:r, back: () => { closeSheet(); renderPage(); }}); });
   pg.querySelectorAll("[data-pvrev]").forEach(b => b.onclick = () => reviewSheet(b.dataset.pvrev, { back: recBack }));
-  if (!allRecordEntries().length) guideLater([GUIDE.record], 350);
+  guideLater([GUIDE.record], 350); // 기록 탭 처음 들어올 때(기록이 있어도) 한 번
   pg.querySelectorAll("[data-pvno]").forEach(b => b.onclick = () => planSheet(b.dataset.pvno)); // 다른 날로 바꾸거나 지우기
   pg.querySelectorAll("[data-unplan]").forEach(b => b.onclick = () => { const d = diary(); delete d.plans[b.dataset.unplan]; saveDiary(d); toast("갈 날짜를 취소했어요."); re(); });
   $("#recReceipt") && ($("#recReceipt").onclick = () => { sheet(`<div class="sh-h"><h2>${m}월 영수증</h2><button class="x" id="rcX" aria-label="닫기">${ico.x}</button></div>${receiptHTML(month)}<div style="height:14px"></div>`); $("#rcX").onclick = closeSheet; });
@@ -3991,10 +3991,11 @@ function persistPreferences(){
    기능을 처음 만날 때 한 번만. 문구는 여기서 고친다 */
 const GUIDE = {
   price:   { key: "price",   target: "#cPrice", title: "가격 범위", text: "처음엔 만 원 이하만 보여요. 여기서 3만 원까지 넓혀 볼 수 있어요." },
-  pins:    { key: "pins",    target: () => [...document.querySelectorAll("#world .pin:not(.cluster)")].find(el => { const r = el.getBoundingClientRect(); return r.top > 160 && r.bottom < innerHeight - 220; }) || document.querySelector("#world .pin"), title: "핀 색은 가격이에요", text: "하늘색은 무료, 주황색은 5천 원 이하, 보라색은 그보다 비싼 곳이에요. 지도를 줄이면 상설 전시관·무료 공간은 작은 점으로 보여요." },
+  // 지금 화면에 보이는 핀(없으면 작은 점) 중 가운데에 가까운 것. 하나도 없으면 화면 가운데 말풍선(float)
+  pins:    { key: "pins",    float: true, target: () => { const cand = [...document.querySelectorAll("#world .pin:not(.cluster), #world .pdot")].map(el => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.top > 150 && r.bottom < innerHeight - 110 && r.left > 0 && r.right < innerWidth); cand.sort((a, b) => Math.abs(a.r.top - innerHeight / 2) - Math.abs(b.r.top - innerHeight / 2)); return cand[0] ? cand[0].el : null; }, title: "핀 색은 가격이에요", text: "하늘색은 무료, 주황색은 5천 원 이하, 보라색은 그보다 비싼 곳이에요. 지도를 줄이면 상설 전시관·무료 공간은 작은 점으로 보여요." },
   benefit: { key: "benefit", target: "#cBen", title: "내 혜택 적용", text: "생년월일·거주 구·학생 여부를 한 번 넣어 두면, 내가 받을 수 있는 할인가로 보여 줘요." },
   plan:    { key: "plan",    target: "#dPlan", title: "찜과 갈 날짜", text: "♥ 찜은 일단 모아 두기예요. ‘갈 날짜’를 정하면 기록 탭 달력에 계획으로 남고, 날짜가 지나면 다녀왔는지 물어봐요." },
-  record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요", text: "다녀온 곳에 리뷰를 남기면 이 달력에 그날의 기록으로 쌓이고, 아래 통계와 칭호도 함께 채워져요." },
+  record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요", text: "다녀온 곳에 리뷰를 남기면 이 달력에 그날의 기록으로 쌓여요. 날짜를 누르면 그날 기록을 볼 수 있고, 아래 통계와 칭호도 함께 채워져요." },
   omw:     { key: "omw",     target: "#rwOmw", title: "오문완 카드", text: "‘오늘 문화생활 완료’ 카드예요. 내 사진 위에 오늘 다녀온 곳과 기록을 얹어 스토리에 올릴 수 있어요." },
   dogam:   { key: "dogam",   target: () => [...document.querySelectorAll(".dg-tile:not(.on)")].find(el => !el.querySelector("b.m")), title: "칭호 여는 법", text: "아직 못 연 칭호를 누르면 여는 조건을 볼 수 있어요. ‘숨은 칭호’는 열려야 조건이 공개돼요." },
 };

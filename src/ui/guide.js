@@ -12,43 +12,59 @@
   let active = null;
 
   const find = t => { try { return typeof t === "function" ? t() : document.querySelector(t); } catch (_) { return null; } };
-  const visible = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+  // 화면 밖(스크롤 아래)에 있어도 '있으면' 보여 줄 수 있다 → 스크롤해서 가운데로 가져온다
+  const exists = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const reduceMo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function render(state) {
     const app = document.querySelector(".app") || document.body;
     const step = state.steps[state.i], el = find(step.target);
-    if (!visible(el)) { state.i++; return state.i < state.steps.length ? render(state) : close(state, false); }
-    el.scrollIntoView({ block: "nearest" });
-    const a = app.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const box = { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height };
-    const below = box.y + box.h / 2 < a.height * 0.55; // 대상이 위쪽이면 말풍선은 아래에
+    const floating = !exists(el) && step.float; // 가리킬 대상이 없으면 화면 가운데에 말풍선만(예: 지금 보이는 핀이 없을 때)
+    if (!exists(el) && !floating) { state.i++; return state.i < state.steps.length ? render(state) : close(state, false); }
+    if (!floating) {
+      const r0 = el.getBoundingClientRect();
+      if (r0.top < 90 || r0.bottom > innerHeight - 100) el.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+    const a = app.getBoundingClientRect();
+    const pad = 6;
+    let box, below;
+    if (floating) { box = null; below = true; }
+    else { const r = el.getBoundingClientRect(); box = { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }; below = box.y + box.h / 2 < a.height * 0.55; }
     const total = state.steps.length, n = state.i + 1, last = n === total;
+
+    // 처음 한 번만 만들고, 단계가 바뀌면 같은 요소를 옮긴다(강조 영역은 미끄러지듯 이동, 말풍선은 부드럽게 바뀜)
     let wrap = state.wrap;
-    if (!wrap) { wrap = state.wrap = document.createElement("div"); wrap.className = "gd"; app.appendChild(wrap); }
-    const pad = 6, ax = Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28);
-    wrap.innerHTML = `<div class="gd-spot" style="left:${box.x - pad}px;top:${box.y - pad}px;width:${box.w + pad * 2}px;height:${box.h + pad * 2}px"></div>
-      <div class="gd-bub ${below ? "down" : "up"}" role="dialog" aria-live="polite" style="${below ? `top:${box.y + box.h + pad + 12}px` : `bottom:${a.height - box.y + pad + 12}px`}">
-        <i class="gd-ar" style="left:${ax - 16}px"></i>
-        ${step.title ? `<b>${esc(step.title)}</b>` : ""}<p>${esc(step.text)}</p>
-        <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>
-      </div>`;
-    const bub = wrap.querySelector(".gd-bub");
-    bub.style.setProperty("--gd-x", `${ax}px`);
+    if (!wrap) {
+      wrap = state.wrap = document.createElement("div"); wrap.className = "gd";
+      wrap.innerHTML = '<div class="gd-spot"></div><div class="gd-bub" role="dialog" aria-live="polite"></div>';
+      app.appendChild(wrap);
+      wrap.onclick = ev => {
+        ev.stopPropagation();
+        if (ev.target.closest(".gd-skip")) { state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
+        state.i++;
+        if (state.i < state.steps.length) render(state); else close(state, true);
+      };
+    }
+    const spot = wrap.querySelector(".gd-spot"), bub = wrap.querySelector(".gd-bub");
+    if (box) Object.assign(spot.style, { left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.w + pad * 2}px`, height: `${box.h + pad * 2}px`, opacity: "1" });
+    else Object.assign(spot.style, { left: `${a.width / 2}px`, top: `${a.height / 2}px`, width: "0px", height: "0px", opacity: "1" });
+    const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
+    bub.className = `gd-bub ${floating ? "mid" : below ? "down" : "up"}`;
+    bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
+    bub.style.bottom = !floating && !below ? `${a.height - box.y + pad + 12}px` : "auto";
+    bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
+      ${step.title ? `<b>${esc(step.title)}</b>` : ""}<p>${esc(step.text)}</p>
+      <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
+    if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
     mark(step.key);
-    wrap.onclick = ev => {
-      ev.stopPropagation();
-      if (ev.target.closest(".gd-skip")) { state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
-      state.i++;
-      if (state.i < state.steps.length) render(state); else close(state, true);
-    };
   }
-  function close(state, done) {
+  function close(state) {
     if (state.wrap) {
       const w = state.wrap; w.classList.add("out");
-      setTimeout(() => w.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
+      setTimeout(() => w.remove(), reduceMo() ? 0 : 180);
     }
     active = null;
-    if (state.onDone) state.onDone(done);
+    if (state.onDone) state.onDone();
   }
 
   const api = {
@@ -56,7 +72,7 @@
       if (active) return false;
       const s = seen(), todo = steps.filter(x => !s[x.key]);
       if (!todo.length) return false;
-      if (!todo.some(x => visible(find(x.target)))) return false;
+      if (!todo.some(x => x.float || exists(find(x.target)))) return false;
       const t = document.getElementById("toast"); if (t) t.hidden = true; // 안내 메시지와 겹치지 않게
       active = { steps: todo, i: 0, onDone };
       render(active);
