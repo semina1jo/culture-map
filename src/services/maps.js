@@ -33,13 +33,14 @@
     resolveReady(null);
   }
 
-  /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 기반 CARTO 지도. 키·가입·결제가 없다 =====
+  /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 지도. 키·가입·결제가 없다 =====
      앱은 구글 지도 객체의 몇 가지 메서드만 쓰므로, 같은 이름의 메서드를 가진 얇은 겉옷(gmLike)을 씌워서 넘긴다 */
   let provider = null; // "google" | "lite" | "none"
   const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
   const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-  const TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-  const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+  // OpenStreetMap 공식 지도: 키·가입 없이 쓸 수 있고 한글 지명이 나온다(출처 표시 필수). CARTO는 2026-12에 키가 필요해져서 바꿈
+  const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   function loadLeaflet() {
     if (global.L?.map) return Promise.resolve();
     return new Promise((ok, no) => {
@@ -79,7 +80,7 @@
       host.classList.add("ready", "lite");
       const box = document.createElement("div"); box.className = "lite-map"; host.appendChild(box);
       const lm = global.L.map(box, { center: [CENTER.lat, CENTER.lng], zoom: 14, minZoom: 11, maxZoom: 19, zoomControl: false, attributionControl: true, inertia: true, zoomSnap: 1 });
-      global.L.tileLayer(TILE_URL, { subdomains: "abcd", maxZoom: 19, attribution: TILE_ATTR, detectRetina: true }).addTo(lm);
+      global.L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR }).addTo(lm);
       lm.attributionControl.setPrefix(false);
       map = wrapLeaflet(lm);
       lm.on("move zoom", notify);

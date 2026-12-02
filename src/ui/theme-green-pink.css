@@ -547,3 +547,5 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
 .gmap.lite .leaflet-bottom.leaflet-right{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .gmap.lite .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75);border-radius:6px 0 0 0;padding:1px 6px}
 .gmap.lite .leaflet-container{font-family:inherit;background:var(--map-land)}
+/* OSM 기본 색이 진해서 핀이 묻히지 않게 바탕만 살짝 옅게 */
+.gmap.lite .leaflet-tile-pane{filter:saturate(.55) brightness(1.04) contrast(.92)}
