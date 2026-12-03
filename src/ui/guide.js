@@ -100,12 +100,31 @@
     } else draw(hole);
     state.hole = hole;
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
-    bub.className = `gd-bub ${floating ? "mid" : below ? "down" : "up"}`;
-    bub.style.top = floating ? `${a.height * 0.36}px` : below ? `${box.y + box.h + pad + 12}px` : "auto";
-    bub.style.bottom = !floating && !below ? `${a.height - box.y + pad + 12}px` : "auto";
     bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
       ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
       <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
+    // (2026-12-03) 위치는 말풍선 높이를 재서 정한다. 전에는 대상의 가운데만 보고 아래/위를 골라,
+    // 큰 대상(혜택 입력 창 등) 아래에 놓이면 '알겠어요' 버튼이 화면 밑으로 잘렸다
+    // 실제로 보이는 높이(카톡 등 앱 안 브라우저는 아래 도구 막대가 화면을 가릴 수 있다)
+    const vis = (window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight) - a.top;
+    const M = 10, gap = pad + 12, H2 = Math.min(a.height, vis);
+    bub.style.maxHeight = ""; bub.style.overflowY = "";
+    let bh = bub.offsetHeight;
+    if (bh > H2 - M * 2) { bub.style.maxHeight = `${H2 - M * 2}px`; bub.style.overflowY = "auto"; bh = H2 - M * 2; } // 아주 낮은 창
+    let top, side = floating ? "mid" : below ? "down" : "up";
+    if (floating) top = H2 * 0.36;
+    else {
+      const roomBelow = H2 - (box.y + box.h + gap) - M, roomAbove = box.y - gap - M;
+      if (bh <= roomBelow && (below || bh > roomAbove)) side = "down";
+      else if (bh <= roomAbove) side = "up";
+      else side = "over"; // 위아래 어디에도 안 들어가면 대상 위에 겹쳐 놓고 화면 안에 맞춘다
+      top = side === "down" ? box.y + box.h + gap : side === "up" ? box.y - gap - bh : H2 - bh - M;
+    }
+    top = Math.max(M, Math.min(top, H2 - bh - M)); // 어떤 경우든 앱 화면 밖으로 나가지 않게
+    bub.className = `gd-bub ${side}`;
+    bub.style.top = `${Math.round(top)}px`;
+    bub.style.bottom = "auto";
+    if (side === "over" || bub.style.overflowY) bub.querySelector(".gd-ar")?.remove();
     if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
 
     mark(step.key);
