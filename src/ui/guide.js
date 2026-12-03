@@ -73,7 +73,7 @@
     const bub = wrap.querySelector(".gd-bub"), ring = wrap.querySelector(".gd-ring"), path = wrap.querySelector(".gd-dim path");
     const W = Math.round(a.width), H = Math.round(a.height);
     // 구멍(강조 영역): 정수 픽셀로, 화면 밖은 화면 안으로 자른다. 대상이 없으면 구멍 없음
-    const hole = box ? { L: Math.max(0, Math.round(box.x - pad)), T: Math.max(0, Math.round(box.y - pad)), R: Math.min(W, Math.round(box.x + box.w + pad)), B: Math.min(H, Math.round(box.y + box.h + pad)) } : null;
+    let hole = box ? { L: Math.max(0, Math.round(box.x - pad)), T: Math.max(0, Math.round(box.y - pad)), R: Math.min(W, Math.round(box.x + box.w + pad)), B: Math.min(H, Math.round(box.y + box.h + pad)) } : null;
     const draw = h => {
       let d = `M0 0H${W}V${H}H0Z`;
       if (h && h.R - h.L > 1 && h.B - h.T > 1) {
@@ -84,21 +84,6 @@
       if (h) Object.assign(ring.style, { transform: `translate(${h.L}px, ${h.T}px)`, width: `${h.R - h.L}px`, height: `${h.B - h.T}px`, opacity: "1" });
       else ring.style.opacity = "0";
     };
-    wrap.querySelector(".gd-dim").setAttribute("viewBox", `0 0 ${W} ${H}`);
-    // 다음 대상으로 옮길 때: 구멍을 짧게 미끄러뜨린다(구멍↔없음 전환은 바로)
-    cancelAnimationFrame(state.raf);
-    const from = state.hole;
-    if (from && hole && !reduceMo()) {
-      const t0 = performance.now(), dur = 280, ease = k => 1 - Math.pow(1 - k, 3);
-      const step = now => {
-        const k = ease(Math.min(1, (now - t0) / dur));
-        const mix = key => Math.round(from[key] + (hole[key] - from[key]) * k);
-        draw({ L: mix("L"), T: mix("T"), R: mix("R"), B: mix("B") });
-        if (k < 1) state.raf = requestAnimationFrame(step);
-      };
-      state.raf = requestAnimationFrame(step);
-    } else draw(hole);
-    state.hole = hole;
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
     bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
       ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
@@ -115,16 +100,38 @@
     if (floating) top = H2 * 0.36;
     else {
       const roomBelow = H2 - (box.y + box.h + gap) - M, roomAbove = box.y - gap - M;
-      if (bh <= roomBelow && (below || bh > roomAbove)) side = "down";
-      else if (bh <= roomAbove) side = "up";
-      else side = "over"; // 위아래 어디에도 안 들어가면 대상 위에 겹쳐 놓고 화면 안에 맞춘다
-      top = side === "down" ? box.y + box.h + gap : side === "up" ? box.y - gap - bh : H2 - bh - M;
+      if (bh <= roomBelow && (below || bh > roomAbove)) { side = "down"; top = box.y + box.h + gap; }
+      else if (bh <= roomAbove) { side = "up"; top = box.y - gap - bh; }
+      else {
+        // 위아래 어디에도 안 들어가는 큰 대상: 말풍선은 화면 아래에 두고, 강조 영역을 말풍선 위까지만 보이게 줄인다
+        // (말풍선이 강조 영역을 덮으면 이상해 보였다). 강조 영역이 너무 작아지면 그때만 겹쳐 놓는다
+        side = "down"; top = H2 - bh - M;
+        const cut = Math.round(top - 12 - 4);
+        if (hole && cut - hole.T >= 60) hole = { ...hole, B: Math.min(hole.B, cut) };
+        else side = "over";
+      }
     }
     top = Math.max(M, Math.min(top, H2 - bh - M)); // 어떤 경우든 앱 화면 밖으로 나가지 않게
     bub.className = `gd-bub ${side}`;
     bub.style.top = `${Math.round(top)}px`;
     bub.style.bottom = "auto";
     if (side === "over" || bub.style.overflowY) bub.querySelector(".gd-ar")?.remove();
+
+    wrap.querySelector(".gd-dim").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    // 다음 대상으로 옮길 때: 구멍을 짧게 미끄러뜨린다(구멍↔없음 전환은 바로)
+    cancelAnimationFrame(state.raf);
+    const from = state.hole, to = hole;
+    if (from && to && !reduceMo()) {
+      const t0 = performance.now(), dur = 280, ease = k => 1 - Math.pow(1 - k, 3);
+      const tick = now => {
+        const k = ease(Math.min(1, (now - t0) / dur));
+        const mix = key => Math.round(from[key] + (to[key] - from[key]) * k);
+        draw({ L: mix("L"), T: mix("T"), R: mix("R"), B: mix("B") });
+        if (k < 1) state.raf = requestAnimationFrame(tick);
+      };
+      state.raf = requestAnimationFrame(tick);
+    } else draw(to);
+    state.hole = to;
     if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
 
     mark(step.key);
