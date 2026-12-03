@@ -19,11 +19,28 @@
   const exists = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const reduceMo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // (2026-12-03) 가로로 넘기는 줄(필터 칩 등)에서 대상이 화면 가장자리에 잘려 있으면, 강조 영역이 화면 끝에 맞춰 잘려
+  // 대상과 어긋나 보였다(화면 폭마다 정도가 달라짐) → 가로 스크롤을 움직여 대상 전체가 여백 있게 보이게 한다
+  const revealX = (el, app, state) => {
+    const a = app.getBoundingClientRect(), M = 14;
+    for (let p = el.parentElement; p && p !== app; p = p.parentElement) {
+      if (p.scrollWidth <= p.clientWidth + 1) continue;
+      const ox = getComputedStyle(p).overflowX; if (ox !== "auto" && ox !== "scroll") continue;
+      const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+      const L = Math.max(pr.left, a.left) + M, R = Math.min(pr.right, a.right) - M;
+      let dx = 0;
+      if (r.right > R) dx = r.right - R;
+      if (r.left - dx < L) dx = r.left - L;
+      if (Math.abs(dx) > 0.5) {
+        p.scrollTo({ left: p.scrollLeft + dx, behavior: "instant" });
+      }
+    }
+  };
   const leave = (state, reason) => {
     const st = state.steps[state.i];
     if (st && st.leave && state.entered.has(state.i)) { try { st.leave(reason); } catch (_) {} }
   };
-  function render(state) {
+  function render(state, quiet) { // quiet: 위치만 다시 맞출 때(등장 애니메이션 다시 안 함)
     const app = document.querySelector(".app") || document.body;
     const step = state.steps[state.i];
     if (step.enter && !state.entered.has(state.i)) {
@@ -40,8 +57,10 @@
     const floating = !exists(el) && step.float; // 가리킬 대상이 없으면 화면 가운데에 말풍선만(예: 지금 보이는 핀이 없을 때)
     if (!exists(el) && !floating) { state.i++; return state.i < state.steps.length ? render(state) : close(state, false); }
     if (!floating) {
+      for (let q = el.parentElement; q && q !== app; q = q.parentElement) if (q.scrollWidth > q.clientWidth + 1 && !state.xs.has(q)) state.xs.set(q, q.scrollLeft); // 원래 가로 위치 기억
       const r0 = el.getBoundingClientRect();
       if (r0.top < 90 || r0.bottom > innerHeight - 100) el.scrollIntoView({ block: "center", behavior: "instant" });
+      revealX(el, app, state);
     }
     const a = app.getBoundingClientRect();
     const pad = 6;
@@ -85,9 +104,14 @@
       else ring.style.opacity = "0";
     };
     const ax = box ? Math.min(Math.max(box.x + box.w / 2, 28), a.width - 28) : 0;
-    bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
-      ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
-      <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
+    const same = quiet && state.shown === step.key && Boolean(bub.querySelector(".gd-ar")) === !floating;
+    if (same) { const ar0 = bub.querySelector(".gd-ar"); if (ar0) ar0.style.left = `${ax - 16}px`; } // 내용은 그대로(그림 애니메이션 다시 안 함)
+    else {
+      bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
+        ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
+        <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
+    }
+    state.shown = step.key;
     // (2026-12-03) 위치는 말풍선 높이를 재서 정한다. 전에는 대상의 가운데만 보고 아래/위를 골라,
     // 큰 대상(혜택 입력 창 등) 아래에 놓이면 '알겠어요' 버튼이 화면 밑으로 잘렸다
     // 실제로 보이는 높이(카톡 등 앱 안 브라우저는 아래 도구 막대가 화면을 가릴 수 있다)
@@ -132,11 +156,24 @@
       state.raf = requestAnimationFrame(tick);
     } else draw(to);
     state.hole = to;
-    if (!reduceMo()) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
+    if (!reduceMo() && !quiet) { bub.classList.remove("gd-in"); void bub.offsetWidth; bub.classList.add("gd-in"); }
+    else if (quiet) bub.classList.add("gd-in"); // 애니메이션은 이미 끝났으니 그대로 둔다
 
     mark(step.key);
+    // 그려 놓은 뒤 화면이 자리 잡으며(글꼴·시트 열림 등) 대상이 움직였으면 한 번 더 맞춘다
+    clearTimeout(state.settle);
+    if (box) {
+      const key = state.i;
+      state.settle = setTimeout(() => {
+        if (active !== state || state.i !== key || !el.isConnected) return;
+        const r = el.getBoundingClientRect(), a2 = app.getBoundingClientRect();
+        if (Math.abs(r.left - a2.left - box.x) > 1 || Math.abs(r.top - a2.top - box.y) > 1 || Math.abs(r.width - box.w) > 1 || Math.abs(r.height - box.h) > 1) render(state, true);
+      }, 400);
+    }
   }
   function close(state) {
+    clearTimeout(state.settle);
+    state.xs.forEach((x, p) => { try { p.scrollTo({ left: x, behavior: "instant" }); } catch (_) {} });
     if (state.wrap) {
       const w = state.wrap; w.classList.add("gd-out"); // 'out'은 앱의 흰 둥근 버튼 이름과 겹쳐 화면 전체가 타원으로 칠해졌었다 w.style.pointerEvents = "none";
       setTimeout(() => w.remove(), reduceMo() ? 0 : 180);
@@ -152,7 +189,7 @@
       if (!todo.length) return false;
       if (!todo.some(x => x.float || x.enter || exists(find(x.target)))) return false;
       const t = document.getElementById("toast"); if (t) t.hidden = true; // 안내 메시지와 겹치지 않게
-      active = { steps: todo, i: 0, onDone, entered: new Set() };
+      active = { steps: todo, i: 0, onDone, entered: new Set(), xs: new Map() };
       render(active);
       return true;
     },
@@ -160,6 +197,10 @@
     reset() { try { localStorage.removeItem(KEY); } catch (_) {} },
     get active() { return Boolean(active); },
   };
-  window.addEventListener("resize", () => { if (active) render(active); });
+  // 창 크기·화면 비율이 바뀔 때, 그리고 휴대폰 브라우저의 주소창이 접히고 펴질 때(보이는 영역만 바뀜)도 다시 맞춘다
+  let rz = 0;
+  const reflow = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (active) render(active, true); }); };
+  window.addEventListener("resize", reflow);
+  if (window.visualViewport) visualViewport.addEventListener("resize", reflow);
   window.guide = api;
 })();
