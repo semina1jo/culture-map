@@ -288,14 +288,13 @@ form textarea{min-height:110px;resize:vertical}
 .noti time{font-size:11.5px;color:var(--muted)}
 /* 초기 로딩화면 — 단계는 .splash에 붙는 클래스(s1 로고 축소 → s2 글자 톡톡 → s3 풀어쓰기 → s4 강조)로 진행 */
 .splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .42s ease,visibility .42s}
-.splash.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease .12s,visibility 0s linear .62s}
-.splash.out .sp-in{transform:translateY(-18px) scale(.94);opacity:0;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
-.splash.out .sp-dots{opacity:0;transition:opacity .2s ease}
-.sp-in{transition:transform .45s ease,opacity .35s ease}
-/* 본 화면 등장: 로딩화면 뒤에서 살짝 커진 채 흐리게 있다가 제자리로 */
-.app.pre-enter{opacity:0;transform:scale(1.035)}
-.app.entering{opacity:1;transform:none;transition:opacity .55s ease .1s,transform .7s cubic-bezier(.2,.8,.2,1) .1s}
-@media (prefers-reduced-motion:reduce){.app.pre-enter{transform:none}.splash.out .sp-in{transform:none}}
+/* 로딩화면 → 본 화면: 탭 이동과 같은 페이드 스루. 로딩화면 글자가 먼저 빠르게 흐려지고(나가는 곡선),
+   흰 바탕이 걷히는 동안 본 화면이 살짝 작게(.98) 흐린 상태에서 제자리로 들어온다(들어오는 곡선) */
+.splash.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
+.splash.out .sp-in,.splash.out .sp-dots{opacity:0;transition:opacity 150ms var(--ease-out-view,ease-in)}
+.app.pre-enter{opacity:0}
+.app.entering{opacity:1;transition:opacity 280ms var(--ease-std,ease) 150ms}
+.app.entering #page{animation:moTabIn 360ms var(--ease-in-view,ease-out) 150ms backwards}
 .sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
 .sp-logo{width:112px;height:112px;transform:scale(2.3);opacity:0;transition:transform .9s cubic-bezier(.22,1.25,.36,1),opacity .35s ease}
 .sp-logo svg{width:100%;height:100%;display:block;overflow:visible}
@@ -4305,7 +4304,7 @@ render();
   const hide = () => { if (done) return; done = true; sp.classList.add("out");
     requestAnimationFrame(() => { app.classList.add("entering"); app.classList.remove("pre-enter"); });
     // 전환이 끝나면 클래스를 지운다(transform이 남아 있으면 화면 안 고정 요소 위치가 어긋날 수 있음)
-    setTimeout(() => { app.classList.remove("entering"); sp.remove(); window.dispatchEvent(new Event("munhye:splash-done")); }, 850); };
+    setTimeout(() => { app.classList.remove("entering"); sp.remove(); window.dispatchEvent(new Event("munhye:splash-done")); }, 560); };
   const tryHide = () => { if (animDone && dataDone) hide(); };
   const go = () => { if (fast) sp.classList.add("fast", "s1", "s2", "s3", "s4"); else steps.forEach(([c, t]) => setTimeout(() => sp.classList.add(c), t)); };
   // 제목 글꼴(주아)이 늦게 오면 글자 모양이 중간에 바뀌므로, 글꼴을 최대 0.4초 기다렸다가 시작한다
