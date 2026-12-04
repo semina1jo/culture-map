@@ -290,8 +290,8 @@ form textarea{min-height:110px;resize:vertical}
 .splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .42s ease,visibility .42s}
 /* 로딩화면 → 본 화면: 탭 이동과 같은 페이드 스루. 로딩화면 글자가 먼저 빠르게 흐려지고(나가는 곡선),
    흰 바탕이 걷히는 동안 본 화면이 살짝 작게(.98) 흐린 상태에서 제자리로 들어온다(들어오는 곡선) */
-.splash.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
-.splash.out .sp-in,.splash.out .sp-dots{opacity:0;transition:opacity 150ms var(--ease-out-view,ease-in)}
+.splash.sp-out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
+.splash.sp-out .sp-in,.splash.sp-out .sp-dots{opacity:0;transition:opacity 150ms var(--ease-out-view,ease-in)}
 .app.pre-enter{opacity:0}
 .app.entering{opacity:1;transition:opacity 280ms var(--ease-std,ease) 150ms}
 .app.entering #page{animation:moTabIn 360ms var(--ease-in-view,ease-out) 150ms backwards}
@@ -4301,7 +4301,7 @@ render();
   const minShow = fast ? 600 : 3100;
   const t0 = performance.now(); let done = false, animDone = false, dataDone = false;
   const app = document.getElementById("app");
-  const hide = () => { if (done) return; done = true; sp.classList.add("out");
+  const hide = () => { if (done) return; done = true; sp.classList.add("sp-out");
     requestAnimationFrame(() => { app.classList.add("entering"); app.classList.remove("pre-enter"); });
     // 전환이 끝나면 클래스를 지운다(transform이 남아 있으면 화면 안 고정 요소 위치가 어긋날 수 있음)
     setTimeout(() => { app.classList.remove("entering"); sp.remove(); window.dispatchEvent(new Event("munhye:splash-done")); }, 560); };
