@@ -286,8 +286,47 @@ form textarea{min-height:110px;resize:vertical}
 .noti b{font-size:12px;color:var(--ink2)}
 .noti p{margin:1px 0;font-size:14px;font-weight:500}
 .noti time{font-size:11.5px;color:var(--muted)}
-/* 초기 로딩화면 — 단계는 .splash에 붙는 클래스(s1 로고 축소 → s2 글자 톡톡 → s3 풀어쓰기 → s4 강조)로 진행 */
-.splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .42s ease,visibility .42s}
+/* 초기 로딩화면 — .play 하나로 시작, 각 단계는 지연값으로 진행 (0 로고 → .65s 글자 톡톡 → 1.45s 풀어쓰기 → 2.3s 강조) */
+.splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
+.sp-logo{position:relative;width:112px;height:112px;transform:scale(2.3);opacity:0;will-change:transform,opacity}
+.sp-logo>svg{width:100%;height:100%;display:block}
+.splash.play .sp-logo{transform:none;opacity:1;transition:transform .9s cubic-bezier(.22,1.25,.36,1),opacity .3s ease}
+.sp-spks{position:absolute;inset:0}
+.sp-spk{position:absolute;display:block;aspect-ratio:1;margin:-6.5% 0 0 -6.5%;transform:scale(0);will-change:transform,opacity}
+.sp-spk svg{display:block;width:100%;height:100%}
+.splash.play .sp-spk{animation:spSpkIn .45s cubic-bezier(.3,1.6,.5,1) forwards,spTwinkle 1.6s ease-in-out infinite}
+.splash.play .k1{animation-delay:.55s,1.1s}.splash.play .k2{animation-delay:.68s,1.5s}.splash.play .k3{animation-delay:.8s,1.25s}.splash.play .k4{animation-delay:.92s,1.7s}
+.sp-line{margin:0;font-family:"BM JUA","Jua",var(--f);font-weight:400;color:var(--ink);font-size:23px;line-height:1.3;letter-spacing:-.3px;white-space:nowrap;display:flex;align-items:baseline;justify-content:center}
+.sp-w{display:inline-flex;position:relative}
+/* 바깥 b: 처음엔 크게 모여 있다가(JS가 계산한 --dx·--s) 제자리로 / 안쪽 i: 톡 튀어나오는 등장 */
+.sp-k{display:inline-block;font-weight:400;font-family:inherit;transform-origin:0 70%;transform:translateX(var(--dx,0)) scale(var(--s,1));will-change:transform}
+.sp-k i{display:inline-block;font-style:normal;opacity:0;transform:translateY(14px) scale(.4);will-change:transform,opacity}
+.splash.play .sp-k{transform:none;transition:transform .7s cubic-bezier(.65,0,.25,1) 1.45s}
+.splash.play .sp-k i{animation:spPop .55s cubic-bezier(.3,1.7,.5,1) forwards}
+.splash.play .w1 .sp-k i{animation-delay:.65s}.splash.play .w2 .sp-k i{animation-delay:.74s}
+.splash.play .w3 .sp-k:first-child i{animation-delay:.83s}.splash.play .w3 .sp-k:last-child i{animation-delay:.92s}
+.sp-x{display:inline-block;opacity:0;transform:translateY(6px);will-change:transform,opacity}
+.splash.play .sp-x{opacity:1;transform:none;transition:opacity .35s ease 1.9s,transform .45s cubic-bezier(.2,.8,.2,1) 1.9s}
+.sp-hl{z-index:0}
+.sp-hl::after{content:"";position:absolute;left:-2px;right:-2px;bottom:.06em;height:.42em;border-radius:4px;background:#FAD3E1;z-index:-1;transform:scaleX(0);transform-origin:left center;will-change:transform}
+.splash.play .sp-hl{color:#2F7A4F;transition:color .4s ease 2.3s;animation:spBump .5s cubic-bezier(.3,1.6,.5,1) 2.3s}
+.splash.play .sp-hl::after{transform:scaleX(1);transition:transform .5s cubic-bezier(.4,0,.2,1) 2.3s}
+.splash.play .w2{transition-delay:2.48s;animation-delay:2.48s}.splash.play .w2::after{transition-delay:2.48s}
+.sp-dots{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:7px;opacity:0}
+.splash.play .sp-dots{opacity:1;transition:opacity .4s ease 2.7s}
+.sp-dots i{width:7px;height:7px;border-radius:50%;background:#2F7A4F;opacity:.25;animation:spDot 1.05s ease-in-out infinite;will-change:transform,opacity}
+.sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
+@keyframes spSpkIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes spPop{0%{opacity:0;transform:translateY(14px) scale(.4)}60%{opacity:1;transform:translateY(-5px) scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes spBump{0%,100%{transform:none}45%{transform:translateY(-3px) scale(1.08)}}
+@keyframes spTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55) rotate(20deg);opacity:.55}}
+@keyframes spDot{0%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
+/* 같은 탭에서 다시 열 때·움직임 줄이기 설정: 마지막 장면을 바로 보여준다 */
+.splash.fast *,.splash.fast *::after{transition:none!important;animation:none!important}
+.splash.fast .sp-logo,.splash.fast .sp-k,.splash.fast .sp-k i,.splash.fast .sp-x,.splash.fast .sp-spk{opacity:1;transform:none}
+.splash.fast .sp-hl{color:#2F7A4F}.splash.fast .sp-hl::after{transform:scaleX(1)}.splash.fast .sp-dots{opacity:1}
+.splash.fast .sp-dots i{animation:spDot 1.05s ease-in-out infinite!important}
 /* 로딩화면 → 본 화면: 탭 이동과 같은 페이드 스루. 로딩화면 글자가 먼저 빠르게 흐려지고(나가는 곡선),
    흰 바탕이 걷히는 동안 본 화면이 살짝 작게(.98) 흐린 상태에서 제자리로 들어온다(들어오는 곡선) */
 .splash.sp-out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
@@ -295,42 +334,6 @@ form textarea{min-height:110px;resize:vertical}
 .app.pre-enter{opacity:0}
 .app.entering{opacity:1;transition:opacity 280ms var(--ease-std,ease) 150ms}
 .app.entering #page{animation:moTabIn 360ms var(--ease-in-view,ease-out) 150ms backwards}
-.sp-in{display:flex;flex-direction:column;align-items:center;gap:22px}
-.sp-logo{width:112px;height:112px;transform:scale(2.3);opacity:0;transition:transform .9s cubic-bezier(.22,1.25,.36,1),opacity .35s ease}
-.sp-logo svg{width:100%;height:100%;display:block;overflow:visible}
-.splash.s1 .sp-logo{transform:scale(1);opacity:1}
-.sp-spk{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
-.splash.s1 .sp-spk{transform:scale(1);animation:spTwinkle 1.6s ease-in-out infinite}
-.splash.s1 .k1{transition-delay:.55s;animation-delay:1.1s}.splash.s1 .k2{transition-delay:.68s;animation-delay:1.5s}.splash.s1 .k3{transition-delay:.8s;animation-delay:1.25s}.splash.s1 .k4{transition-delay:.92s;animation-delay:1.7s}
-.sp-line{margin:0;font-family:"BM JUA","Jua",var(--f);font-weight:400;color:var(--ink);font-size:38px;line-height:1.25;letter-spacing:-.5px;white-space:nowrap;display:flex;align-items:baseline;justify-content:center;transition:font-size .7s cubic-bezier(.4,0,.2,1)}
-.sp-w{display:inline-flex;position:relative}
-.sp-k{display:inline-block;font-weight:400;font-family:inherit;opacity:0;transform:translateY(14px) scale(.4)}
-.splash.s2 .sp-k{animation:spPop .55s cubic-bezier(.3,1.7,.5,1) forwards}
-.splash.s2 .w1 .sp-k{animation-delay:0s}.splash.s2 .w2 .sp-k{animation-delay:.09s}
-.splash.s2 .w3 .sp-k:first-child{animation-delay:.18s}.splash.s2 .w3 .sp-k:last-child{animation-delay:.27s}
-.sp-x{display:inline-block;overflow:hidden;max-width:0;opacity:0;vertical-align:bottom;transition:max-width .6s cubic-bezier(.4,0,.2,1),opacity .3s ease .6s}
-.splash.s3 .sp-line{font-size:23px;letter-spacing:-.3px}
-.splash.s3 .sp-x{max-width:1.1em;opacity:1}
-.splash.s3 .sp-pre{max-width:4.4em}
-.splash.s3 .sp-gap{max-width:.5em}
-.sp-hl::after{content:"";position:absolute;left:-2px;right:-2px;bottom:.06em;height:.42em;border-radius:4px;background:#FAD3E1;z-index:-1;transform:scaleX(0);transform-origin:left center;transition:transform .5s cubic-bezier(.4,0,.2,1)}
-.sp-hl{z-index:0;transition:color .4s ease}
-.splash.s4 .sp-hl{color:#2F7A4F}
-.splash.s4 .sp-hl::after{transform:scaleX(1)}
-.splash.s4 .w2::after{transition-delay:.18s}
-.splash.s4 .sp-hl{animation:spBump .5s cubic-bezier(.3,1.6,.5,1)}
-.splash.s4 .w2{animation-delay:.18s}
-.sp-dots{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:7px;opacity:0;transition:opacity .4s ease .3s}
-.splash.s4 .sp-dots,.splash.fast .sp-dots{opacity:1}
-.sp-dots i{width:7px;height:7px;border-radius:50%;background:#2F7A4F;opacity:.25;animation:spDot 1.05s ease-in-out infinite}
-.sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
-@keyframes spPop{0%{opacity:0;transform:translateY(14px) scale(.4)}60%{opacity:1;transform:translateY(-5px) scale(1.12)}100%{opacity:1;transform:none}}
-@keyframes spBump{0%,100%{transform:none}45%{transform:translateY(-3px) scale(1.08)}}
-@keyframes spTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55) rotate(20deg);opacity:.55}}
-@keyframes spDot{0%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
-/* 같은 탭에서 다시 열 때·움직임 줄이기 설정: 마지막 장면을 바로 보여준다 */
-.splash.fast .sp-logo,.splash.fast .sp-logo *,.splash.fast .sp-line,.splash.fast .sp-line *,.splash.fast .sp-line *::after{transition:none!important;animation:none!important}
-.splash.fast .sp-k{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.sp-spk,.sp-dots i{animation:none!important}}
 .ms-more{margin-top:6px}.ms-more summary{cursor:pointer;color:var(--ink2);font-size:13px;padding:10px 0;list-style:none;display:flex;align-items:center;gap:6px}.ms-more summary::-webkit-details-marker{display:none}.ms-more summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}.ms-more[open] summary::after{transform:rotate(225deg)}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -885,8 +888,9 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 <link rel="preload" href="/fonts/BMJUA.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/src/ui/theme-green-pink.css">
 <!-- 초기 로딩화면 (2026-12-04). 로고는 M-6(왕관 없는 핀 + 반짝이) 가안 — #splashLogo 안의 svg만 바꾸면 된다.
-     흐름: 로고가 크게 → 제자리로 작아짐 → '문혜지도' 글자가 하나씩 톡톡 → 글자 사이가 벌어지며 '부담없는 문화 혜택 지도' → '문화'·'혜택' 강조 -->
-<div class="splash" id="splash" role="status" aria-label="문혜지도 · 부담없는 문화 혜택 지도, 불러오는 중"><div class="sp-in"><div class="sp-logo" id="splashLogo"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 63) scale(1.12) translate(-60 -62)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><circle cx="49" cy="55" r="5" fill="#fff"/><circle cx="71" cy="55" r="5" fill="#fff"/><path d="M51 66 Q60 73.5 69 66" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="40.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/><ellipse cx="79.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/></g><path class="sp-spk k1" d="M20 22 Q20 30 28 30 Q20 30 20 38 Q20 30 12 30 Q20 30 20 22 Z" fill="#F2A9C4"/><path class="sp-spk k2" d="M101 18 Q101 24 107 24 Q101 24 101 30 Q101 24 95 24 Q101 24 101 18 Z" fill="#2F7A4F"/><path class="sp-spk k3" d="M104 65 Q104 72 111 72 Q104 72 104 79 Q104 72 97 72 Q104 72 104 65 Z" fill="#F2A9C4"/><path class="sp-spk k4" d="M18 79 Q18 84 23 84 Q18 84 18 89 Q18 84 13 84 Q18 84 18 79 Z" fill="#2F7A4F"/></svg></div><p class="sp-line" id="splashLine" aria-hidden="true"><span class="sp-x sp-pre">부담없는&nbsp;</span><span class="sp-w sp-hl w1"><b class="sp-k">문</b><span class="sp-x">화</span></span><span class="sp-x sp-gap">&nbsp;</span><span class="sp-w sp-hl w2"><b class="sp-k">혜</b><span class="sp-x">택</span></span><span class="sp-x sp-gap">&nbsp;</span><span class="sp-w w3"><b class="sp-k">지</b><b class="sp-k">도</b></span></p></div><div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+     흐름: 로고가 크게 → 제자리로 작아짐 → '문혜지도' 글자가 하나씩 톡톡 → 글자 사이가 벌어지며 '부담없는 문화 혜택 지도' → '문화'·'혜택' 강조
+     끊김 방지: 움직이는 것은 모두 transform·opacity만 쓰고(GPU 처리), 단계는 CSS 지연값으로 이어 붙여 JS 타이머에 의존하지 않는다 -->
+<div class="splash" id="splash" role="status" aria-label="문혜지도 · 부담없는 문화 혜택 지도, 불러오는 중"><div class="sp-in"><div class="sp-logo" id="splashLogo"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 63) scale(1.12) translate(-60 -62)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><circle cx="49" cy="55" r="5" fill="#fff"/><circle cx="71" cy="55" r="5" fill="#fff"/><path d="M51 66 Q60 73.5 69 66" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="40.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/><ellipse cx="79.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/></g></svg><span class="sp-spks" aria-hidden="true"><i class="sp-spk k1" style="left:16.7%;top:25%;width:13.3%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#F2A9C4"/></svg></i><i class="sp-spk k2" style="left:84.2%;top:20%;width:10%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#2F7A4F"/></svg></i><i class="sp-spk k3" style="left:86.7%;top:60%;width:11.7%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#F2A9C4"/></svg></i><i class="sp-spk k4" style="left:15%;top:70%;width:8.3%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#2F7A4F"/></svg></i></span></div><p class="sp-line" id="splashLine" aria-hidden="true"><span class="sp-x">부담없는&nbsp;</span><span class="sp-w sp-hl w1"><b class="sp-k"><i>문</i></b><span class="sp-x">화</span></span><span class="sp-x">&nbsp;</span><span class="sp-w sp-hl w2"><b class="sp-k"><i>혜</i></b><span class="sp-x">택</span></span><span class="sp-x">&nbsp;</span><span class="sp-w w3"><b class="sp-k"><i>지</i></b><b class="sp-k"><i>도</i></b></span></p></div><div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <div class="app pre-enter" id="app">
   <div class="map" id="map" tabindex="0" aria-label="홍대입구역 주변 지도. 끌어서 이동, 휠이나 두 손가락으로 확대"><div id="gmap" class="gmap" aria-hidden="true"></div><div class="mapStatus" id="mapStatus" role="status"></div><div class="world" id="world"></div></div>
 
@@ -4297,7 +4301,7 @@ render();
   const sp = document.getElementById("splash"); if (!sp) { document.getElementById("app")?.classList.remove("pre-enter"); return; }
   let seen = false; try { seen = sessionStorage.getItem("munhye-splash") === "1"; sessionStorage.setItem("munhye-splash", "1"); } catch (_) {}
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const fast = seen || reduce, steps = [["s1", 40], ["s2", 650], ["s3", 1400], ["s4", 2350]];
+  const fast = seen || reduce;
   const minShow = fast ? 600 : 3100;
   const t0 = performance.now(); let done = false, animDone = false, dataDone = false;
   const app = document.getElementById("app");
@@ -4306,7 +4310,18 @@ render();
     // 전환이 끝나면 클래스를 지운다(transform이 남아 있으면 화면 안 고정 요소 위치가 어긋날 수 있음)
     setTimeout(() => { app.classList.remove("entering"); sp.remove(); window.dispatchEvent(new Event("munhye:splash-done")); }, 560); };
   const tryHide = () => { if (animDone && dataDone) hide(); };
-  const go = () => { if (fast) sp.classList.add("fast", "s1", "s2", "s3", "s4"); else steps.forEach(([c, t]) => setTimeout(() => sp.classList.add(c), t)); };
+  // '문혜지도' 네 글자가 처음에 크게 붙어 있다가 제자리로 벌어지도록, 최종 위치를 재서 시작 위치(--dx·--s)를 계산한다
+  const layoutKeys = () => {
+    const keys = [...sp.querySelectorAll(".sp-k")], line = $("#splashLine"); if (!keys.length) return;
+    const S = 38 / 23, lr = line.getBoundingClientRect(), rs = keys.map(k => k.getBoundingClientRect());
+    const total = rs.reduce((a, r) => a + r.width, 0) * S; let x = lr.left + (lr.width - total) / 2;
+    keys.forEach((k, i) => { k.style.setProperty("--dx", `${(x - rs[i].left).toFixed(1)}px`); k.style.setProperty("--s", S.toFixed(3)); x += rs[i].width * S; });
+  };
+  const go = () => {
+    if (fast) { sp.classList.add("fast"); return; }
+    layoutKeys(); void sp.offsetWidth;            // 시작 위치를 먼저 그린 뒤
+    requestAnimationFrame(() => sp.classList.add("play"));  // 한 번에 재생 시작
+  };
   // 제목 글꼴(주아)이 늦게 오면 글자 모양이 중간에 바뀌므로, 글꼴을 최대 0.4초 기다렸다가 시작한다
   Promise.race([document.fonts?.load?.('38px "BM JUA"', "문혜지도부담없는화택") || Promise.resolve(), new Promise(r => setTimeout(r, 400))]).finally(go);
   setTimeout(() => { animDone = true; tryHide(); }, minShow);
