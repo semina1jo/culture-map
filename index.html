@@ -4302,7 +4302,7 @@ render();
   let seen = false; try { seen = sessionStorage.getItem("munhye-splash") === "1"; sessionStorage.setItem("munhye-splash", "1"); } catch (_) {}
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const fast = seen || reduce;
-  const minShow = fast ? 600 : 3100;
+  const minShow = fast ? 600 : 3800; // 강조(2.3~3.0초)가 끝난 뒤 약 0.8초 머문 다음 전환
   const t0 = performance.now(); let done = false, animDone = false, dataDone = false;
   const app = document.getElementById("app");
   const hide = () => { if (done) return; done = true; sp.classList.add("sp-out");
