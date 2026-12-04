@@ -141,8 +141,12 @@
     return badge({ shape, metal: t.hidden ? "gold" : LV_METAL[t.lv] || "pewter", special: !!t.hidden, body: ICON[t.ic] || ICON.spark, label }, size);
   };
   /* id만으로 그리기 (기본 칭호 b:장르:단계index, 도전 칭호 id) */
+  /* 2026-12-04: 터줏대감은 구마다 따로 받는 칭호(id: gulocal:마포구). 도감에서는 한 칸, 개수는 구마다 1개 */
+  const GU_PRE = "gulocal:", GU_GOAL = 5;
+  const guList = () => { try { return SEOUL_GU; } catch (_) { return []; } };
   function badgeById(id, size) {
     if (id && id.startsWith("b:")) { const [, g, i] = id.split(":"); return badge({ shape: "circle", metal: BASE_METAL[Number(i) + 1], enamel: SOFT[g], ink: DARK[g], body: GICON[g] || ICON.spark, lv: Number(i) + 1, label: `${g} ${TIERS[Number(i)]}` }, size); }
+    if (id && id.startsWith(GU_PRE)) { const t = EXTRA.find(x => x.id === "gulocal"); return extraBadge({ ...t, label: `${id.slice(GU_PRE.length)} 터줏대감` }, size, "on"); }
     const t = EXTRA.find(x => x.id === id); return t ? extraBadge(t, size, "on") : badge({ shape: "circle", metal: "pewter", body: ICON.spark }, size);
   }
 
@@ -246,7 +250,7 @@
     { id: "regular", th: "steady", name: "단골 손님", ic: "stampcard", lv: 2, cond: "같은 상설 장소를 5회 방문", p: st => [Math.max(0, ...Object.entries(st.visitsBy).filter(([id]) => { const it = findAny(id); return it && isAlwaysOpen(it); }).map(([, v]) => v)), 5] },
     { id: "season", th: "steady", name: "봄여름가을겨울", ic: "leaf", lv: 3, cond: "봄·여름·가을·겨울 각각 1회 이상 관람", p: st => [new Set(st.rows.map(r => season(r.date))).size, 4] },
     // 공간·기록·공유
-    { id: "gulocal", th: "space", name: "터줏대감", ic: "home", lv: 2, cond: "한 구에서 서로 다른 곳 5곳 관람", p: st => [st.topGu ? st.topGu[1].size : 0, 5], label: st => st.topGu && st.topGu[1].size >= 5 ? `${st.topGu[0]} 터줏대감` : "○○구 터줏대감" },
+    { id: "gulocal", th: "space", name: "터줏대감", ic: "home", lv: 2, cond: "한 구에서 서로 다른 곳 5곳 관람", p: st => [st.topGu ? st.topGu[1].size : 0, 5], label: st => { const g = Object.keys(st.gus).filter(k => st.gus[k].size >= GU_GOAL); return g.length === 1 ? `${g[0]} 터줏대감` : g.length ? `터줏대감 · ${g.length}개 구` : "○○구 터줏대감"; } },
     { id: "gu5", th: "space", name: "문화 유목민", ic: "pin", lv: 1, cond: "서로 다른 구 5곳에서 관람", p: st => [Object.keys(st.gus).length, 5] },
     { id: "gu10", th: "space", name: "서울 원정대", ic: "route", lv: 2, cond: "서로 다른 구 10곳에서 관람", p: st => [Object.keys(st.gus).length, 10] },
     { id: "gu25", th: "space", name: "서울 정복자", ic: "peak", lv: 3, cond: "서울 25구 모두에서 관람", p: st => [Object.keys(st.gus).length, 25] },
@@ -284,14 +288,36 @@
       const [v0, goal] = t.p(st), hit = !t.pending && v0 >= goal, held = Boolean(t.keep && kept[t.id]);
       if (t.keep && hit && !held && !all && !demoData) newlyKept[t.id] = REC_TODAY;
       const v = all || held ? Math.max(v0, goal) : v0;
-      return { ...t, v, goal, pending: all ? false : t.pending, on: all || hit || held, label: t.label ? t.label(st) : t.name };
+      return { ...t, v, goal, pending: all ? false : t.pending, on: all || hit || held, label: t.id === "gulocal" && all ? `터줏대감 · ${guList().length}개 구` : t.label ? t.label(st) : t.name };
     });
     if (Object.keys(newlyKept).length) save({ kept: { ...kept, ...newlyKept } });
     const earned = [];
     base.forEach(b => { for (let i = 0; i < b.lv; i++) earned.push({ id: `b:${b.g}:${i}`, name: `${b.g} ${TIERS[i]}`, g: b.g }); });
-    extra.forEach(t => { if (t.on) earned.push({ id: t.id, name: t.label, t }); });
+    extra.forEach(t => {
+      if (!t.on) return;
+      if (t.id === "gulocal") { guEarned(st, all).forEach(g => earned.push({ id: GU_PRE + g, name: `${g} 터줏대감`, t: { ...t, label: `${g} 터줏대감` }, gu: g })); return; }
+      earned.push({ id: t.id, name: t.label, t });
+    });
+    migrateGu(st, all);
     const seen = store().seen;
-    return { st, base, extra, earned, seen, total: 30 + EXTRA.length };
+    return { st, base, extra, earned, seen, total: 30 + EXTRA.length - 1 + guList().length };
+  }
+  /* 터줏대감을 받은 구 목록(서로 다른 곳 5곳 이상). 전체 해금 시연은 25구 전부 */
+  function guEarned(st, all) {
+    if (all) return guList().slice();
+    return Object.keys(st.gus).filter(g => st.gus[g].size >= GU_GOAL).sort((a, b) => st.gus[b].size - st.gus[a].size || a.localeCompare(b, "ko"));
+  }
+  /* 예전 하나짜리 'gulocal' 기록(획득일·해금 화면·대표 칭호)을 가장 많이 다닌 구의 칭호로 옮긴다(한 번만) */
+  function migrateGu(st, all) {
+    if (all) return;
+    const cur = store(), top = guEarned(st, false)[0], nid = top ? GU_PRE + top : "";
+    const old = cur.rep === "gulocal" || cur.seen.gulocal || (cur.celebrated && cur.celebrated.includes("gulocal"));
+    if (!old) return;
+    const seen = { ...cur.seen }; if (seen.gulocal && nid && !seen[nid]) seen[nid] = seen.gulocal; delete seen.gulocal;
+    const patch = { seen };
+    if (cur.celebrated) patch.celebrated = [...new Set(cur.celebrated.filter(x => x !== "gulocal").concat(cur.celebrated.includes("gulocal") && nid ? [nid] : []))];
+    if (cur.rep === "gulocal") { patch.rep = nid; patch.rep_name = top ? `${top} 터줏대감` : ""; }
+    save(patch);
   }
   /* 저장: 계정 값(dataService) 우선, 없으면 이 기기 값 */
   function store() {
@@ -320,7 +346,7 @@
   /* ---------- 화면 ---------- */
   function medal(e, size) {
     if (!e) return badge({ shape: "circle", state: "off", body: ICON.lock, label: "아직 없음" }, size);
-    if (e.g || (e.id && e.id.startsWith("b:"))) return badgeById(e.id, size);
+    if (e.g || (e.id && (e.id.startsWith("b:") || e.id.startsWith(GU_PRE)))) return badgeById(e.id, size);
     const t = e.t ? e.t : e; return t.id ? badgeById(t.id, size) : badge({ shape: "circle", metal: "pewter", body: ICON[t.ic] || ICON.spark }, size);
   }
   function page(pg) {
@@ -346,14 +372,15 @@
         <div class="dg-chips" role="tablist" aria-label="칭호 분류">${THEMES.map(([k, l]) => `<button role="tab" data-dgth="${k}" aria-pressed="${DG.theme === k}">${l}</button>`).join("")}</div>
         <div class="dg-grid">${shown.map(t => {
           if (t.hidden && !t.on) return `<button class="dg-tile" data-dgx="${t.id}">${extraBadge(t, 58, "q")}<b class="m">숨은 칭호</b><small>조건은 열리면 공개</small></button>`;
-          return `<button class="dg-tile${t.on ? " on" : ""}" data-dgx="${t.id}">${t.on && isNew(t.id) ? '<span class="dg-new" aria-label="새 칭호"></span>' : ""}${extraBadge(t, 58, t.on ? "on" : "off")}<b>${esc(t.label)}</b>
-            ${t.on ? `<small>${C.seen[t.id] ? `${dotDay(C.seen[t.id])} 획득` : "오늘 획득"}</small>` : t.pending ? `<small>집계 준비 중</small>` : `<small>${fmtV(t, t.v)} / ${fmtV(t, t.goal)}${t.won ? " 원" : ""}</small>`}</button>`;
+          return `<button class="dg-tile${t.on ? " on" : ""}" data-dgx="${t.id}">${t.on && t.id !== "gulocal" && isNew(t.id) ? '<span class="dg-new" aria-label="새 칭호"></span>' : ""}${extraBadge(t, 58, t.on ? "on" : "off")}<b>${esc(t.label)}</b>
+            ${t.on && t.id === "gulocal" ? `<small>${C.earned.filter(e => e.gu).length}개 구 획득</small>` : t.on ? `<small>${C.seen[t.id] ? `${dotDay(C.seen[t.id])} 획득` : "오늘 획득"}</small>` : t.pending ? `<small>집계 준비 중</small>` : `<small>${fmtV(t, t.v)} / ${fmtV(t, t.goal)}${t.won ? " 원" : ""}</small>`}</button>`;
         }).join("")}</div>
       </section>
       <p class="note" style="margin-top:14px">칭호는 리뷰를 남긴 방문으로 계산해요. 대표 칭호는 이 기기에 저장돼요.</p>`;
     markSeen(C);
     pg.querySelectorAll("[data-dgth]").forEach(b => b.onclick = () => { DG.theme = b.dataset.dgth; page(pg); });
-    pg.querySelectorAll("[data-dgx]").forEach(b => b.onclick = () => detail(b.dataset.dgx, pg));
+    pg.querySelectorAll("[data-dgx]").forEach(b => b.onclick = () => b.dataset.dgx === "gulocal" ? guDetail(pg) : detail(b.dataset.dgx, pg));
+    pg.querySelectorAll("[data-dgx=\"gulocal\"]").forEach(b => { if (C.earned.some(e => e.gu && isNew(e.id))) b.insertAdjacentHTML("afterbegin", '<span class="dg-new" aria-label="새 칭호"></span>'); });
     pg.querySelectorAll("[data-dgb]").forEach(b => b.onclick = () => baseDetail(b.dataset.dgb, pg));
     const rb = pg.querySelector("#dgRep"); if (rb) rb.onclick = () => repSheet(pg);
     if (window.guide && window.GUIDE) setTimeout(() => window.guide.once([window.GUIDE.dogam]), 350); // 이용 안내(처음 한 번)
@@ -369,6 +396,22 @@
       ${t.on ? `<button class="blk" id="dgSet" style="width:100%;margin-top:14px">${repId() === t.id ? "지금 대표 칭호예요" : "대표 칭호로 걸기"}</button>` : ""}`);
     $("#dgX").onclick = closeSheet;
     const s = $("#dgSet"); if (s) s.onclick = () => { setRep(t.id); closeSheet(); toast(`대표 칭호를 '${t.label}'(으)로 바꿨어요.`); page(pg); };
+  }
+  /* 터줏대감: 구별 목록. 받은 구는 획득일·대표 걸기, 아직인 구는 진행도(다닌 곳이 많은 순) */
+  function guDetail(pg) {
+    const C = compute(), t = C.extra.find(x => x.id === "gulocal"), st = C.st, all = demoAll();
+    const got = C.earned.filter(e => e.gu), gotSet = new Set(got.map(e => e.gu));
+    const rest = guList().filter(g => !gotSet.has(g)).map(g => [g, st.gus[g] ? st.gus[g].size : 0]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
+    const restOn = rest.filter(([, n]) => n > 0), restOff = rest.filter(([, n]) => !n).map(([g]) => g);
+    sheet(`<div class="sh-h"><h2>○○구 터줏대감</h2><button class="x" id="dgX" aria-label="닫기">${ico.x}</button></div>
+      <div class="dg-dt">${extraBadge(t, 80, got.length ? "on" : "off")}
+        <div><small>도전 칭호 · 공간 · ${"★".repeat(t.lv)} ${LV_NAME[t.lv]}</small><p>구마다 따로 받는 칭호예요. 지금 ${got.length} / ${guList().length}개 구</p></div></div>
+      <div class="dg-cond"><b>조건 · 한 구에서 서로 다른 곳 ${GU_GOAL}곳 관람</b><small>그 구의 이름이 붙은 칭호를 받아요 (예: 마포구 터줏대감)</small></div>
+      ${got.length ? `<div class="dg-steps">${got.map(e => `<div class="dg-step on">${badgeById(e.id, 40)}<span><b>${esc(e.name)}</b><small>${all ? "시연용 전체 해금" : `${st.gus[e.gu] ? st.gus[e.gu].size : GU_GOAL}곳${C.seen[e.id] ? ` · ${dotDay(C.seen[e.id])} 획득` : ""}`}</small></span><button class="out sm" data-dgset="${esc(e.id)}">${repId() === e.id ? "대표" : "걸기"}</button></div>`).join("")}</div>` : ""}
+      ${restOn.length ? `<div class="dg-steps">${restOn.map(([g, n]) => `<div class="dg-step">${badge({ shape: TH_SHAPE[t.th] || "circle", state: "off", body: ICON[t.ic] || ICON.spark, p: n / GU_GOAL }, 40)}<span><b>${esc(g)} 터줏대감</b><small>${n} / ${GU_GOAL}곳</small></span></div>`).join("")}</div>` : ""}
+      ${restOff.length ? `<p class="note" style="margin-top:10px">아직 안 가 본 구 ${restOff.length}곳 · ${esc(restOff.join(", "))}</p>` : ""}`);
+    $("#dgX").onclick = closeSheet;
+    document.querySelectorAll("[data-dgset]").forEach(x => x.onclick = () => { setRep(x.dataset.dgset); closeSheet(); toast(`대표 칭호를 '${x.dataset.dgset.slice(GU_PRE.length)} 터줏대감'(으)로 바꿨어요.`); page(pg); });
   }
   function baseDetail(g, pg) {
     const C = compute(), b = C.base.find(x => x.g === g), unit = g === "무료 공간" ? "곳" : "회";
