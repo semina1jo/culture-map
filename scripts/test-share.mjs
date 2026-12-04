@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const S = require("../src/ui/share.js");
-const base = "https://culture-map-zeta.vercel.app/";
+const base = "https://munhyejido.vercel.app/";
 let n = 0; const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
 
 t("장소 링크 왕복 (한글·공백·기호 id)", () => {
   const id = "seoul_2026 전시#1&x";
   const u = new URL(S.placeUrl(base, id));
-  assert.equal(u.origin + u.pathname, "https://culture-map-zeta.vercel.app/");
+  assert.equal(u.origin + u.pathname, "https://munhyejido.vercel.app/");
   assert.deepEqual(S.parseIncoming(u.search, ""), { type: "place", id });
 });
 
