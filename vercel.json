@@ -3,8 +3,18 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "culture-map-zeta.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "culture-map-zeta.vercel.app"
+        }
+      ],
       "destination": "https://munhyejido.vercel.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/download/gamun.apk",
+      "destination": "/download/munhyejido.apk",
       "permanent": true
     }
   ]
