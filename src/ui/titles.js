@@ -1,6 +1,6 @@
 /* ===== 칭호 도감 탭 (2026-11-27) =====
    - 기본 칭호: 문화 종류 6개 × 5단계(입문자~마스터). 무료 공간은 서로 다른 장소 수로 센다
-   - 도전 칭호 44개: 기획 문서 '가문의 영광 · 칭호 전체 목록 (검토용)' 기준
+   - 도전 칭호 44개: 기획 문서 '칭호 전체 목록 (검토용)' 기준
    - 판정은 기록(리뷰를 남긴 방문)으로 한다. 인증 없는 리뷰도 센다
    - 같은 곳을 다시 간 것도 리뷰마다 한 번으로 센다(기록 탭은 한 달에 한 번만 보여 준다)
    - 대표 칭호·처음 연 날짜·오문완 공유 횟수는 계정(user_profiles.extra_fields.titles)에 저장하고, 이 기기에도 같이 둔다
@@ -98,7 +98,7 @@
   };
   const LV_METAL = ["pewter", "pewter", "silver", "gold"];       // 도전 칭호 ★~★★★ (index = lv)
   const BASE_METAL = ["pewter", "pewter", "pewter", "silver", "gold", "gold"]; // 문화 종류별 1~5단계
-  const LV_NAME = ["", "일반", "희귀", "영광"];
+  /* 도전 칭호 난이도는 별 개수로만 표시(2026-12-04: 등급 글자 일반·희귀·영광 삭제 — '영광'은 옛 앱 이름 잔재) */
   let uid = 0;
   const INNER = 'transform="translate(9 9) scale(.82)"';
   const iconG = (body, col, lift, w = 2.3, k = 1.5, at = 32) => `<g transform="translate(${at} ${at - lift}) scale(${k})" fill="none" stroke="${col}" style="stroke-width:${w};stroke-linecap:round;stroke-linejoin:round">${body}</g>`;
@@ -263,7 +263,7 @@
     { id: "share", th: "space", name: "문화 영업사원", ic: "megaphone", lv: 2, cond: "오문완 카드 공유 5회", p: st => [st.shares, 5] },
     { id: "first", th: "space", name: "첫 리뷰어", ic: "bubble1", lv: 2, cond: "리뷰가 없던 장소에 첫 리뷰 3회", p: st => [st.firstRev, 3] },
     { id: "pioneer", th: "space", name: "지도 개척자", ic: "map", lv: 1, cond: "장소 등록 신청이 승인 1회", p: st => [st.subsOk, 1] },
-    // 가문의 영광 고유 기능
+    // 문혜지도 고유 기능
     { id: "last", th: "own", name: "막차 탑승객", ic: "clock", lv: 2, cond: "종료 3일 전 안에 관람 3회", p: st => [n(st.rows, r => r.it.end && !isAlwaysOpen(r.it) && r.date <= r.it.end && dayNum(r.it.end) - dayNum(r.date) <= 3), 3] },
     { id: "lastday", th: "own", name: "막차의 신", ic: "bolt", lv: 1, hidden: true, cond: "행사 마지막 날 관람", p: st => [n(st.rows, r => r.it.end && !isAlwaysOpen(r.it) && r.date === r.it.end) ? 1 : 0, 1] },
     { id: "wed", th: "own", name: "수요일의 문화인", ic: "calwed", lv: 2, cond: "문화가 있는 날(수요일) 관람 4회", p: st => [n(st.rows, r => r.dow === 3 || r.ben === "culture_day"), 4] },
@@ -391,7 +391,7 @@
     const locked = t.hidden && !t.on, theme = (THEMES.find(x => x[0] === t.th) || [])[1];
     sheet(`<div class="sh-h"><h2>${locked ? "숨은 칭호" : esc(t.label)}</h2><button class="x" id="dgX" aria-label="닫기">${ico.x}</button></div>
       <div class="dg-dt">${extraBadge(t, 80, locked ? "q" : t.on ? "on" : "off")}
-        <div><small>도전 칭호 · ${theme} · ${locked ? "숨은 칭호" : t.hidden ? "숨은 칭호 특별판" : `${"★".repeat(t.lv)} ${LV_NAME[t.lv]}`}</small><p>${t.on ? (C.seen[t.id] ? `${dotDay(C.seen[t.id])}에 열었어요` : "오늘 열었어요") : locked ? "조건을 채우면 이름과 조건이 공개돼요" : "아직 열지 않았어요"}</p></div></div>
+        <div><small>도전 칭호 · ${theme} · ${locked ? "숨은 칭호" : t.hidden ? "숨은 칭호 특별판" : "★".repeat(t.lv)}</small><p>${t.on ? (C.seen[t.id] ? `${dotDay(C.seen[t.id])}에 열었어요` : "오늘 열었어요") : locked ? "조건을 채우면 이름과 조건이 공개돼요" : "아직 열지 않았어요"}</p></div></div>
       ${locked ? "" : `<div class="dg-cond"><b>조건 · ${esc(t.cond)}</b>${t.pending ? `<small>${esc(t.pending)}</small>` : `<span class="dg-mini w"><em style="width:${Math.min(100, t.v / t.goal * 100)}%"></em></span><small>${fmtV(t, t.v)} / ${fmtV(t, t.goal)}${t.won ? " 원" : ""}</small>`}</div>`}
       ${t.on ? `<button class="blk" id="dgSet" style="width:100%;margin-top:14px">${repId() === t.id ? "지금 대표 칭호예요" : "대표 칭호로 걸기"}</button>` : ""}`);
     $("#dgX").onclick = closeSheet;
@@ -405,7 +405,7 @@
     const restOn = rest.filter(([, n]) => n > 0), restOff = rest.filter(([, n]) => !n).map(([g]) => g);
     sheet(`<div class="sh-h"><h2>○○구 터줏대감</h2><button class="x" id="dgX" aria-label="닫기">${ico.x}</button></div>
       <div class="dg-dt">${extraBadge(t, 80, got.length ? "on" : "off")}
-        <div><small>도전 칭호 · 공간 · ${"★".repeat(t.lv)} ${LV_NAME[t.lv]}</small><p>구마다 따로 받는 칭호예요. 지금 ${got.length} / ${guList().length}개 구</p></div></div>
+        <div><small>도전 칭호 · 공간 · ${"★".repeat(t.lv)}</small><p>구마다 따로 받는 칭호예요. 지금 ${got.length} / ${guList().length}개 구</p></div></div>
       <div class="dg-cond"><b>조건 · 한 구에서 서로 다른 곳 ${GU_GOAL}곳 관람</b><small>그 구의 이름이 붙은 칭호를 받아요 (예: 마포구 터줏대감)</small></div>
       ${got.length ? `<div class="dg-steps">${got.map(e => `<div class="dg-step on">${badgeById(e.id, 40)}<span><b>${esc(e.name)}</b><small>${all ? "시연용 전체 해금" : `${st.gus[e.gu] ? st.gus[e.gu].size : GU_GOAL}곳${C.seen[e.id] ? ` · ${dotDay(C.seen[e.id])} 획득` : ""}`}</small></span><button class="out sm" data-dgset="${esc(e.id)}">${repId() === e.id ? "대표" : "걸기"}</button></div>`).join("")}</div>` : ""}
       ${restOn.length ? `<div class="dg-steps">${restOn.map(([g, n]) => `<div class="dg-step">${badge({ shape: TH_SHAPE[t.th] || "circle", state: "off", body: ICON[t.ic] || ICON.spark, p: n / GU_GOAL }, 40)}<span><b>${esc(g)} 터줏대감</b><small>${n} / ${GU_GOAL}곳</small></span></div>`).join("")}</div>` : ""}
@@ -451,7 +451,7 @@
         const t = e.t, theme = t ? (THEMES.find(x => x[0] === t.th) || [])[1] : "문화 종류별 칭호";
         const desc = t ? t.cond : (() => { const [, g, i] = e.id.split(":"); return `${g} ${TIER_AT[g][Number(i)]}${g === "무료 공간" ? "곳" : "회"} 이상`; })();
         const lv = t ? t.lv : Number(e.id.split(":")[2]) + 1;
-        return { id: e.id, name: e.name, ic: t ? t.ic : "spark", g: e.g || null, desc, theme, lv, rank: t ? (t.hidden ? "숨은 칭호 특별판" : `${"★".repeat(lv)} ${LV_NAME[lv]}`) : `${lv}단계` };
+        return { id: e.id, name: e.name, ic: t ? t.ic : "spark", g: e.g || null, desc, theme, lv, rank: t ? (t.hidden ? "숨은 칭호 특별판" : "★".repeat(lv)) : `${lv}단계` };
       });
     },
     celebrate(ids) {

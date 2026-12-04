@@ -3478,7 +3478,7 @@ const memoSheet = (date, id) => privateSheet(date, id); // 예전 이름
 const SHARE_FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 async function shareFontsReady(text){
   if (!document.fonts?.load) return;
-  const t = (text || "") + "0123456789,.원가문의영광";
+  const t = (text || "") + "0123456789,.원문혜지도로운생활";
   try { await Promise.race([Promise.all([400, 500, 600, 700, 800].map(w => document.fonts.load(`${w} 40px "Pretendard Variable"`, t))), new Promise(ok => setTimeout(ok, 2500))]); } catch(_) {}
 }
 /* ---------- 오문완 카드 (오늘 문화생활 완료) ----------
