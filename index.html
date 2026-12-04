@@ -332,6 +332,8 @@ form textarea{min-height:110px;resize:vertical}
 .splash.sp-out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
 .splash.sp-out .sp-in,.splash.sp-out .sp-dots{opacity:0;transition:opacity 150ms var(--ease-out-view,ease-in)}
 .app.pre-enter{opacity:0}
+/* 같은 탭에서 새로고침: 로딩화면 없이 바로 본 화면 (2026-12-04) */
+.no-splash .splash{display:none}.no-splash .app.pre-enter{opacity:1}
 .app.entering{opacity:1;transition:opacity 280ms var(--ease-std,ease) 150ms}
 .app.entering #page{animation:moTabIn 360ms var(--ease-in-view,ease-out) 150ms backwards}
 @media (prefers-reduced-motion:reduce){.sp-spk,.sp-dots i{animation:none!important}}
@@ -890,6 +892,7 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 <!-- 초기 로딩화면 (2026-12-04). 로고는 M-6(왕관 없는 핀 + 반짝이) 가안 — #splashLogo 안의 svg만 바꾸면 된다.
      흐름: 로고가 크게 → 제자리로 작아짐 → '문혜지도' 글자가 하나씩 톡톡 → 글자 사이가 벌어지며 '부담없는 문화 혜택 지도' → '문화'·'혜택' 강조
      끊김 방지: 움직이는 것은 모두 transform·opacity만 쓰고(GPU 처리), 단계는 CSS 지연값으로 이어 붙여 JS 타이머에 의존하지 않는다 -->
+<script>try{if(sessionStorage.getItem("munhye-splash")==="1")document.documentElement.classList.add("no-splash")}catch(e){}</script>
 <div class="splash" id="splash" role="status" aria-label="문혜지도 · 부담없는 문화 혜택 지도, 불러오는 중"><div class="sp-in"><div class="sp-logo" id="splashLogo"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 63) scale(1.12) translate(-60 -62)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><circle cx="49" cy="55" r="5" fill="#fff"/><circle cx="71" cy="55" r="5" fill="#fff"/><path d="M51 66 Q60 73.5 69 66" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="40.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/><ellipse cx="79.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/></g></svg><span class="sp-spks" aria-hidden="true"><i class="sp-spk k1" style="left:16.7%;top:25%;width:13.3%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#F2A9C4"/></svg></i><i class="sp-spk k2" style="left:84.2%;top:20%;width:10%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#2F7A4F"/></svg></i><i class="sp-spk k3" style="left:86.7%;top:60%;width:11.7%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#F2A9C4"/></svg></i><i class="sp-spk k4" style="left:15%;top:70%;width:8.3%"><svg viewBox="-10 -10 20 20"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#2F7A4F"/></svg></i></span></div><p class="sp-line" id="splashLine" aria-hidden="true"><span class="sp-x">부담없는&nbsp;</span><span class="sp-w sp-hl w1"><b class="sp-k"><i>문</i></b><span class="sp-x">화</span></span><span class="sp-x">&nbsp;</span><span class="sp-w sp-hl w2"><b class="sp-k"><i>혜</i></b><span class="sp-x">택</span></span><span class="sp-x">&nbsp;</span><span class="sp-w w3"><b class="sp-k"><i>지</i></b><b class="sp-k"><i>도</i></b></span></p></div><div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <div class="app pre-enter" id="app">
   <div class="map" id="map" tabindex="0" aria-label="홍대입구역 주변 지도. 끌어서 이동, 휠이나 두 손가락으로 확대"><div id="gmap" class="gmap" aria-hidden="true"></div><div class="mapStatus" id="mapStatus" role="status"></div><div class="world" id="world"></div></div>
@@ -4295,13 +4298,14 @@ document.addEventListener("error", ev => { if (ev.target.tagName === "IMG") ev.t
 window.dataService.ready.finally(()=>{ if(!S.dataReady){ S.dataReady=true; if(S.tab!=="map") renderPage(); } });
 window.addEventListener("geojimap:data-ready",applyDataState);
 render();
-/* 초기 로딩화면: 처음 열 때(브라우저 탭당 1회)는 애니메이션 전체(약 2.6초), 같은 탭에서 새로고침하면 마지막 장면만 짧게.
+/* 초기 로딩화면: 브라우저 탭당 처음 열 때만 보여주고(약 3.8초), 같은 탭에서 새로고침하면 로딩화면 없이 바로 본 화면.
    데이터가 늦으면 점 세 개가 돌며 기다리고, 아무리 늦어도 7초 안에 걷는다. 애니메이션이 끝난 뒤엔 화면을 누르면 바로 넘어간다 */
 (() => {
   const sp = document.getElementById("splash"); if (!sp) { document.getElementById("app")?.classList.remove("pre-enter"); return; }
   let seen = false; try { seen = sessionStorage.getItem("munhye-splash") === "1"; sessionStorage.setItem("munhye-splash", "1"); } catch (_) {}
+  if (seen) { sp.remove(); document.getElementById("app")?.classList.remove("pre-enter"); setTimeout(() => window.dispatchEvent(new Event("munhye:splash-done")), 0); return; }
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const fast = seen || reduce;
+  const fast = reduce; // 움직임 줄이기 설정이면 마지막 장면만 짧게
   const minShow = fast ? 600 : 3800; // 강조(2.3~3.0초)가 끝난 뒤 약 0.8초 머문 다음 전환
   const t0 = performance.now(); let done = false, animDone = false, dataDone = false;
   const app = document.getElementById("app");
