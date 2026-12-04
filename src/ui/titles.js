@@ -7,7 +7,7 @@
    - 다른 사람 리뷰의 대표 칭호는 public_titles()로 받아 온다 (dataService.titleOf)
    - index.html 안쪽 스크립트의 전역(S, allRecordEntries, findAny, sheet 등)을 그대로 쓴다 */
 (function () {
-  const REP_KEY = "gamun-rep-title-v1", SEEN_KEY = "gamun-title-seen-v1", SHARE_KEY = "gamun-omw-shares-v1", CEL_KEY = "gamun-title-celebrated-v1";
+  const KEPT_KEY = "gamun-title-kept-v1", REP_KEY = "gamun-rep-title-v1", SEEN_KEY = "gamun-title-seen-v1", SHARE_KEY = "gamun-omw-shares-v1", CEL_KEY = "gamun-title-celebrated-v1";
   const TIERS = ["입문자", "탐험가", "애호가", "전문가", "마스터"];
   const TIER_AT = { 전시: [1, 5, 15, 30, 50], 공연: [1, 3, 8, 15, 30], 체험: [1, 3, 8, 15, 25], 축제: [1, 2, 5, 10, 20], 팝업: [1, 3, 8, 15, 30], "무료 공간": [1, 3, 8, 15, 25] };
   const SOFT = { 전시: "#E6EEF9", 공연: "#F9E6EA", 체험: "#FBF0DB", 축제: "#E2F2EA", 팝업: "#EEE8F8", "무료 공간": "#EFF4E3" };
@@ -224,7 +224,7 @@
     { id: "eye", th: "save", name: "가성비 감별사", ic: "magnify", lv: 2, cond: "5천 원 이하 + 내 별점 4.5 이상 관람 3회", p: st => [n(st.rows, r => r.paid <= 5000 && r.rating >= 4.5), 3] },
     { id: "openrun", th: "save", name: "오픈런 전문가", ic: "dooropen", lv: 2, cond: "행사 시작 후 7일 안에 관람 3회", p: st => [n(st.rows, r => r.it.start && !isAlwaysOpen(r.it) && r.date >= r.it.start && dayNum(r.date) - dayNum(r.it.start) <= 7), 3] },
     { id: "benefit", th: "save", name: "혜택 활용왕", ic: "tag", lv: 2, cond: "할인 혜택을 받아 관람 3회 (리뷰의 '받은 혜택')", p: st => [n(st.rows, r => r.ben), 3] },
-    { id: "manwon", th: "save", name: "만 원의 행복", ic: "wallet", lv: 2, cond: "한 달 동안 1만 원 이하로 4회 이상 관람", p: st => [Math.max(0, ...Object.values(st.byMonth).map(rs => rs.reduce((a, r) => a + r.paid, 0) <= 10000 ? rs.length : 0)), 4] },
+    { id: "manwon", th: "save", name: "만 원의 행복", ic: "wallet", lv: 2, keep: true, cond: "한 달 동안 1만 원 이하로 4회 이상 관람 (한 번 받으면 계속 유지)", p: st => [Math.max(0, ...Object.values(st.byMonth).map(rs => rs.reduce((a, r) => a + r.paid, 0) <= 10000 ? rs.length : 0)), 4] },
     { id: "nospend", th: "save", name: "무지출 주말러", ic: "sun", lv: 1, cond: "토·일 이틀 모두 0원 관람한 주말 1번", p: st => { const ok = Object.keys(st.byDay).some(d => dowOf(d) === 6 && st.byDay[d].some(r => r.paid === 0) && (st.byDay[new Date((dayNum(d) + 1) * 864e5).toISOString().slice(0, 10)] || []).some(r => r.paid === 0)); return [ok ? 1 : 0, 1]; } },
     // 장르 확장·조합
     { id: "g3", th: "genre", name: "장르 산책자", ic: "grid", lv: 1, cond: "서로 다른 문화 종류 3개 관람", p: st => [GENRES.filter(g => st.byG[g].length).length, 3] },
@@ -276,7 +276,17 @@
       const at = TIER_AT[g], c = all ? Math.max(st.genreCount(g), at[at.length - 1]) : st.genreCount(g), lv = at.filter(x => c >= x).length;
       return { g, c, lv, tier: lv ? TIERS[lv - 1] : null, next: lv < 5 ? at[lv] : null, nextTier: lv < 5 ? TIERS[lv] : null };
     });
-    const extra = EXTRA.map(t => { const [v0, goal] = t.p(st), v = all ? Math.max(v0, goal) : v0; return { ...t, v, goal, pending: all ? false : t.pending, on: all || (!t.pending && v >= goal), label: t.label ? t.label(st) : t.name }; });
+    /* keep: true 칭호는 한 번 받으면 이후 기록이 바뀌어도 유지한다(2026-12-04, '만 원의 행복': 같은 달에 비싼 관람을 더하면 사라지던 문제).
+       시연용(전체 해금·예시 데이터)으로 받은 것은 남기지 않는다 */
+    const kept = store().kept, demoData = (() => { try { return Boolean(typeof S !== "undefined" && S.showDemo); } catch (_) { return false; } })();
+    const newlyKept = {};
+    const extra = EXTRA.map(t => {
+      const [v0, goal] = t.p(st), hit = !t.pending && v0 >= goal, held = Boolean(t.keep && kept[t.id]);
+      if (t.keep && hit && !held && !all && !demoData) newlyKept[t.id] = REC_TODAY;
+      const v = all || held ? Math.max(v0, goal) : v0;
+      return { ...t, v, goal, pending: all ? false : t.pending, on: all || hit || held, label: t.label ? t.label(st) : t.name };
+    });
+    if (Object.keys(newlyKept).length) save({ kept: { ...kept, ...newlyKept } });
     const earned = [];
     base.forEach(b => { for (let i = 0; i < b.lv; i++) earned.push({ id: `b:${b.g}:${i}`, name: `${b.g} ${TIERS[i]}`, g: b.g }); });
     extra.forEach(t => { if (t.on) earned.push({ id: t.id, name: t.label, t }); });
@@ -289,10 +299,11 @@
     let loc = {}; try { loc = { rep: localStorage.getItem(REP_KEY) || "", seen: JSON.parse(localStorage.getItem(SEEN_KEY)) || {}, shares: Number(localStorage.getItem(SHARE_KEY)) || 0 }; } catch (_) {}
     let locCel = null; try { locCel = JSON.parse(localStorage.getItem(CEL_KEY)); } catch (_) {}
     const cel = acc.celebrated || locCel; // 해금 화면을 이미 보여 준 칭호
-    return { rep: acc.rep || loc.rep || "", seen: { ...(loc.seen || {}), ...(acc.seen || {}) }, shares: Math.max(acc.shares || 0, loc.shares || 0), rep_name: acc.rep_name || "", celebrated: Array.isArray(cel) ? cel : null };
+    let locKept = {}; try { locKept = JSON.parse(localStorage.getItem(KEPT_KEY)) || {}; } catch (_) {}
+    return { kept: { ...locKept, ...(acc.kept || {}) }, rep: acc.rep || loc.rep || "", seen: { ...(loc.seen || {}), ...(acc.seen || {}) }, shares: Math.max(acc.shares || 0, loc.shares || 0), rep_name: acc.rep_name || "", celebrated: Array.isArray(cel) ? cel : null };
   }
   function save(patch) {
-    try { if (patch.celebrated) localStorage.setItem(CEL_KEY, JSON.stringify(patch.celebrated)); if (patch.rep !== undefined) localStorage.setItem(REP_KEY, patch.rep || ""); if (patch.seen) localStorage.setItem(SEEN_KEY, JSON.stringify(patch.seen)); if (patch.shares != null) localStorage.setItem(SHARE_KEY, String(patch.shares)); } catch (_) {}
+    try { if (patch.kept) localStorage.setItem(KEPT_KEY, JSON.stringify(patch.kept)); if (patch.celebrated) localStorage.setItem(CEL_KEY, JSON.stringify(patch.celebrated)); if (patch.rep !== undefined) localStorage.setItem(REP_KEY, patch.rep || ""); if (patch.seen) localStorage.setItem(SEEN_KEY, JSON.stringify(patch.seen)); if (patch.shares != null) localStorage.setItem(SHARE_KEY, String(patch.shares)); } catch (_) {}
     const ds = window.dataService; if (ds && ds.setMyTitles) ds.setMyTitles(patch);
   }
   const markSeen = C => { if (demoAll()) return; const s = { ...C.seen }; let ch = false; C.earned.forEach(e => { if (!s[e.id]) { s[e.id] = REC_TODAY; ch = true; } }); const r = repOf(C), name = r ? r.name : ""; if (ch || name !== store().rep_name) save({ seen: s, rep_name: name }); };
