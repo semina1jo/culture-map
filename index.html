@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><!--BRAND-META--><title>가문의 영광 · 값은 낮게, 안목은 높게</title><!--/BRAND-META--><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><!--BRAND-META--><title>문혜지도 · 부담없는 문화 혜택 지도</title><!--/BRAND-META--><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* 스켈레톤 로딩: 데이터가 오기 전 화면 뼈대를 회색 블록으로 보여주고 빛이 지나가는 애니메이션 */
 .sk{display:block;background:linear-gradient(90deg,var(--sk1,#EDF1EE) 30%,var(--sk2,#F7F9F8) 50%,var(--sk1,#EDF1EE) 70%);background-size:300% 100%;animation:skMove 1.3s ease-in-out infinite;border-radius:12px}
 @keyframes skMove{0%{background-position:100% 0}100%{background-position:0 0}}
@@ -286,6 +286,22 @@ form textarea{min-height:110px;resize:vertical}
 .noti b{font-size:12px;color:var(--ink2)}
 .noti p{margin:1px 0;font-size:14px;font-weight:500}
 .noti time{font-size:11.5px;color:var(--muted)}
+/* 초기 로딩화면 */
+.splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .38s ease,visibility .38s}
+.splash.out{opacity:0;visibility:hidden;pointer-events:none}
+.sp-in{display:flex;flex-direction:column;align-items:center;gap:10px;animation:spUp .55s cubic-bezier(.2,.8,.2,1) both}
+.sp-logo{width:112px;height:112px;margin-bottom:8px;animation:spBob 1.6s ease-in-out .55s infinite}
+.sp-logo svg{width:100%;height:100%;display:block}
+.sp-name{font-family:"BM JUA","Jua",var(--f);font-weight:400;font-size:32px;letter-spacing:-.4px;color:var(--ink)}
+.sp-slogan{font-size:14.5px;color:var(--ink2)}
+.sp-dots{position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:7px}
+.sp-dots i{width:7px;height:7px;border-radius:50%;background:#2F7A4F;opacity:.25;animation:spDot 1.05s ease-in-out infinite}
+.sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
+@keyframes spUp{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes spBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes spDot{0%,100%{opacity:.25;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.sp-in,.sp-logo,.sp-dots i{animation:none}.sp-dots i{opacity:.5}}
+.ms-more{margin-top:6px}.ms-more summary{cursor:pointer;color:var(--ink2);font-size:13px;padding:10px 0;list-style:none;display:flex;align-items:center;gap:6px}.ms-more summary::-webkit-details-marker{display:none}.ms-more summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}.ms-more[open] summary::after{transform:rotate(225deg)}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sw input{appearance:none;width:44px;height:26px;border-radius:999px;background:#ddd;position:relative;border:0;transition:background .15s;flex:none;margin:0}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
@@ -836,11 +852,13 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 @media (max-width:360px){.proof-pick{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="/src/ui/theme-green-pink.css">
+<!-- 초기 로딩화면 (2026-12-04). 로고는 시안 확정 전 임시(M-1: 왕관 없는 핀 캐릭터) — #splashLogo 안의 svg만 바꾸면 된다 -->
+<div class="splash" id="splash" role="status" aria-label="문혜지도를 불러오는 중"><div class="sp-in"><div class="sp-logo" id="splashLogo"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 58) scale(1.2) translate(-60 -62)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><circle cx="49" cy="55" r="5" fill="#fff"/><circle cx="71" cy="55" r="5" fill="#fff"/><path d="M51 66 Q60 73.5 69 66" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="40.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/><ellipse cx="79.5" cy="64.5" rx="4.6" ry="3" fill="#FAD3E1"/></g></svg></div><b class="sp-name" id="splashName">문혜지도</b><span class="sp-slogan" id="splashSlogan">부담없는 문화 혜택 지도</span></div><div class="sp-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <div class="app" id="app">
   <div class="map" id="map" tabindex="0" aria-label="홍대입구역 주변 지도. 끌어서 이동, 휠이나 두 손가락으로 확대"><div id="gmap" class="gmap" aria-hidden="true"></div><div class="mapStatus" id="mapStatus" role="status"></div><div class="world" id="world"></div></div>
 
   <header class="head" id="head">
-    <h1 class="sr-only" id="appTitle">가문의 영광</h1>
+    <h1 class="sr-only" id="appTitle">문혜지도</h1>
     <div class="title topbar">
       <button class="searchbar" id="searchBtn" aria-label="장소·행사 검색"><span class="sb-logo" aria-hidden="true"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#FFFFFF"/><g transform="translate(60 63) scale(1.0) translate(-60 -61)"><path d="M60 108 C40 85 28 72 28 54 A32 32 0 0 1 92 54 C92 72 80 85 60 108 Z" fill="#2F7A4F"/><path d="M45 20 L51 28 L60 15 L69 28 L75 20 L73 33 L47 33 Z" fill="#F8D5E2" stroke="#AE4269" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="54" r="4.8" fill="#fff"/><circle cx="70" cy="54" r="4.8" fill="#fff"/><path d="M51 65 Q60 72 69 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g><path d="M20 22 Q20 30 28 30 Q20 30 20 38 Q20 30 12 30 Q20 30 20 22 Z" fill="#F8D5E2"/><path d="M101 18 Q101 24 107 24 Q101 24 101 30 Q101 24 95 24 Q101 24 101 18 Z" fill="#2F7A4F"/><path d="M103 65 Q103 72 110 72 Q103 72 103 79 Q103 72 96 72 Q103 72 103 65 Z" fill="#F8D5E2"/><path d="M18 79 Q18 84 23 84 Q18 84 18 89 Q18 84 13 84 Q18 84 18 79 Z" fill="#2F7A4F"/></svg></span><span class="sb-ph">장소·행사 이름</span><span class="demo" id="demoModeBadge">시연 모드</span><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg></button>
       <button class="round" id="listBtn" aria-label="목록으로 보기"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="5" height="5" rx="1.6"/><rect x="3.5" y="14.5" width="5" height="5" rx="1.6"/><path d="M12 7h8.5M12 17h8.5"/></svg></button>
@@ -888,7 +906,7 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 <script src="/src/ui/guide.js"></script>
 <script>
 /* 앱 이름·문구: brand.config.json → window.__BRAND__ (빌드·개발 서버가 넣어 줌). 여기 값은 비상용 기본값 */
-const BRAND = (() => { const b = window.__BRAND__ || {}; return { appName: "가문의 영광", slogan: "", description: "", siteUrl: "", ...b, share: { placeText: "", collectionText: "", receivedPlace: "친구가 보낸 곳이에요", receivedCollection: "친구가 고른 후보", ...(b.share || {}) } }; })();
+const BRAND = (() => { const b = window.__BRAND__ || {}; return { appName: "문혜지도", slogan: "", description: "", siteUrl: "", ...b, share: { placeText: "", collectionText: "", receivedPlace: "친구가 보낸 곳이에요", receivedCollection: "친구가 고른 후보", ...(b.share || {}) } }; })();
 window.BRAND = BRAND;
 document.getElementById("appTitle") && (document.getElementById("appTitle").textContent = BRAND.appName);
 
@@ -3378,8 +3396,9 @@ async function shareFontsReady(text){
 const OMW_KEY = "culturemap-omw-v2";
 const OMW_ON_DEFAULT = {date:true, title:true, place:true, genre:true, rating:true, paid:false, saved:false, nth:true, badge:false, memo:false, logo:true};
 const OMW_DEFAULT = {pos:"tr", align:"left", dark:true, inkAuto:true, big:"nth", on:OMW_ON_DEFAULT}; // 2026-12-02: 돈은 기본으로 앞에 내지 않는다(아낀 돈·낸 돈은 직접 고를 때만) // inkAuto: 위젯 자리 사진 밝기로 글자색 자동
-const OMW_CHIPS = [["date","날짜"],["title","행사명"],["place","다녀온 곳"],["genre","장르"],["rating","별점"],["paid","낸 돈"],["saved","아낀 돈"],["nth","이번 달 n번째"],["badge","대표 칭호"],["memo","한 줄 메모"],["logo","로고"]];
-const OMW_BIG = [["saved","아낀 돈"],["paid","낸 돈"],["nth","n번째"],["none","없음"]];
+// 2026-12-04: 돈 항목(낸 돈·아낀 돈)은 켤 수는 있되 목록 맨 뒤에 둔다
+const OMW_CHIPS = [["date","날짜"],["title","행사명"],["place","다녀온 곳"],["genre","장르"],["rating","별점"],["nth","이번 달 n번째"],["badge","대표 칭호"],["memo","한 줄 메모"],["logo","로고"],["paid","낸 돈"],["saved","아낀 돈"]];
+const OMW_BIG = [["nth","n번째"],["none","없음"],["paid","낸 돈"],["saved","아낀 돈"]];
 const OMW_POS = [["tl","왼쪽 위"],["tr","오른쪽 위"],["bl","왼쪽 아래"],["br","오른쪽 아래"]];
 function omwPrefs(){
   try { const p = JSON.parse(localStorage.getItem(OMW_KEY)); if (p && p.on) { const {dark, ...rest} = p; const big = p.bigPicked || p.big !== "saved" ? p.big : "nth"; return {...OMW_DEFAULT, ...rest, big, inkAuto:true, on:{...OMW_ON_DEFAULT, ...p.on}, last:true}; } } catch(_) {}
@@ -3835,8 +3854,10 @@ function monthShareSheet(month){
   const m = Number(month.split("-")[1]);
   sheet(`<div class="sh-h"><h2>${m}월 기록 공유</h2><button class="x" id="msX" aria-label="닫기">${ico.x}</button></div>
     <p class="note">이미지에 넣을 항목을 골라요. 다녀온 곳과 장르는 항상 들어가요.</p>
-    <label class="sw" for="msSpent"><span>쓴 금액 넣기</span><input type="checkbox" id="msSpent"></label>
-    <label class="sw" for="msSaved"><span>아낀 금액 넣기</span><input type="checkbox" id="msSaved"></label>
+    <details class="ms-more"><summary>금액도 넣기 (선택)</summary>
+      <label class="sw" for="msSpent"><span>쓴 금액 넣기</span><input type="checkbox" id="msSpent"></label>
+      <label class="sw" for="msSaved"><span>아낀 금액 넣기</span><input type="checkbox" id="msSaved"></label>
+    </details>
     <div class="acts"><button class="blk w" id="msGo">이미지 만들기</button></div>`);
   $("#msX").onclick = closeSheet;
   $("#msGo").onclick = () => { const opt = { spent: $("#msSpent").checked, saved: $("#msSaved").checked }; closeSheet(); shareMonth(month, opt); };
@@ -4237,10 +4258,19 @@ document.addEventListener("error", ev => { if (ev.target.tagName === "IMG") ev.t
 window.dataService.ready.finally(()=>{ if(!S.dataReady){ S.dataReady=true; if(S.tab!=="map") renderPage(); } });
 window.addEventListener("geojimap:data-ready",applyDataState);
 render();
+/* 초기 로딩화면 걷기: 데이터 준비가 끝나면(실패해도) 최소 0.7초는 보여주고 최대 4초 안에 걷는다 */
+(() => {
+  const sp = document.getElementById("splash"); if (!sp) return;
+  try { $("#splashName").textContent = BRAND.appName; if (BRAND.slogan) $("#splashSlogan").textContent = BRAND.slogan; sp.setAttribute("aria-label", `${BRAND.appName}를 불러오는 중`); } catch (_) {}
+  const t0 = performance.now(); let done = false;
+  const hide = () => { if (done) return; done = true; sp.classList.add("out"); setTimeout(() => { sp.remove(); window.dispatchEvent(new Event("munhye:splash-done")); }, 400); };
+  window.dataService.ready.finally(() => setTimeout(hide, Math.max(0, 700 - (performance.now() - t0))));
+  setTimeout(hide, 4000);
+})();
 window.dataService.ready.then(result=>{ if(result.ok && window.dataService.takeRecovery()){ applyDataState(); S.noticeShown=true; S.tab="me"; render(); newPasswordSheet(); return; } if(result.ok){ applyDataState(); const notice=window.dataService.takeAuthNotice(); if(notice){ S.noticeShown=true; toast(notice); if(!isGuest()){ S.tab="me"; render(); } } else if(result.mode==="remote") toast("Supabase 연결 완료 · 데이터를 불러왔어요."); } else toast("Supabase 연결이 완료되지 않았어요. 익명 인증과 환경변수를 확인해 주세요."); });
 // 데이터 준비 + 모든 스크립트(찜 묶음 등) 로드가 끝난 뒤 공유 링크를 연다. 비밀번호 재설정 화면이 떠 있으면 건너뜀
 Promise.all([window.dataService.ready, document.readyState === "complete" ? null : new Promise(ok => window.addEventListener("load", ok, { once: true }))])
-  .then(() => setTimeout(() => { if (S.tab === "me" && !$("#scrim").hidden) return; handleIncoming(); setTimeout(mapGuide, 700); }, 0));
+  .then(() => setTimeout(() => { if (S.tab === "me" && !$("#scrim").hidden) return; handleIncoming(); const g = () => setTimeout(mapGuide, 500); if (document.getElementById("splash")) window.addEventListener("munhye:splash-done", g, { once: true }); else g(); }, 0));
 if (window.mapsService) {
   window.mapsService.onChange(applyView);
   // 지도를 움직이다 멈추면 화면 안의 핀만 다시 그린다
@@ -4250,7 +4280,7 @@ if (window.mapsService) {
 // 이미 위치 권한을 허용한 기기라면 들어오자마자 내 위치 점을 표시한다 (권한을 새로 묻지는 않음)
 try { navigator.permissions?.query({ name: "geolocation" }).then(p => { if (p.state === "granted") startWatch(); }).catch(() => {}); } catch (_) {}
 centerOn(500, 660, 0.72);
-setTimeout(() => { if(!S.noticeShown && S.tab === "map") toast("지도를 끌어서 움직이고, 두 손가락이나 휠로 확대해 보세요"); }, 300);
+window.addEventListener("munhye:splash-done", () => setTimeout(() => { if(!S.noticeShown && S.tab === "map") toast("지도를 끌어서 움직이고, 두 손가락이나 휠로 확대해 보세요"); }, 200), { once: true });
 
 document.addEventListener("change", ev => {
   if (ev.target.id !== "benSw") return;

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "가문의 영광",
-  "short_name": "가문의 영광",
-  "description": "만 원 이하로 즐기는 전시, 공연, 체험, 무료 공간을 지도에서 찾고 기록하는 가성비 문화생활 앱",
+  "name": "문혜지도",
+  "short_name": "문혜지도",
+  "description": "무료·할인 문화를 지도에서 찾아요",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/?source=pwa",
