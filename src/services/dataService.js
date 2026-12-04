@@ -21,7 +21,7 @@
     places: "id,category,subcategory,name,price,ref_price,address,lat,lng,hours,note,source,is_sample,user_id,meta,updated_at",
     user_profiles: "user_id,nickname,birth,student_type,gu,soldier,interest_genres,demo_mode,noti_settings,extra_fields,updated_at",
     reviews: "id,target_type,target_id,user_id,nickname,rating,text,created_at,visited_at,companions,highlights,photo_url,verify_level,verify_meta,mod_status,time_known",
-    review_benefits: "review_id,user_id,benefit_kind,updated_at",
+    review_benefits: "review_id,user_id,benefit_kind,visited_at,time_known,updated_at", // 2026-12-04: 방문 일시도 본인만 보는 이 표로
     reports: "id,tab,name,genre,subcategory,price,ref_price,start_date,end_date,address,lat,lng,photo_url,source_url,status,yes,ended,wrong,user_id,meta,created_at",
     report_votes: "id,report_id,user_id,vote,created_at",
     visits: "id,user_id,event_id,visit_date,verified_at,demo_mode,distance_m",
@@ -400,11 +400,11 @@
     if (configured && ["benefit_enabled", "app_state", "titles_me"].includes(key)) run(async () => upsert("user_profiles", profileRow(read().profile), "user_id"));
     return value;
   }
-  /* 리뷰의 받은 혜택: 공개 리뷰 표가 아니라 본인만 읽는 review_benefits에 둔다 (2026-11-28) */
-  async function saveBenefit(reviewId, kind) {
+  /* 리뷰의 받은 혜택·방문 일시: 공개 리뷰 표가 아니라 본인만 읽는 review_benefits에 둔다 (혜택 2026-11-28, 방문 일시 2026-12-04) */
+  async function saveBenefit(reviewId, kind, visit = {}) {
     const rest = list("review_benefits").filter(b => b.review_id !== reviewId);
-    if (kind) {
-      const row = { review_id: reviewId, user_id: userId(), benefit_kind: kind, updated_at: now() };
+    if (kind || visit.visited_at) {
+      const row = { review_id: reviewId, user_id: userId(), benefit_kind: kind || null, visited_at: visit.visited_at || null, time_known: Boolean(visit.time_known), updated_at: now() };
       if (configured) { try { await upsert("review_benefits", row, "review_id"); } catch (_) {} }
       cache("review_benefits", [...rest, row]);
     } else {
@@ -548,34 +548,39 @@
     addReview: (targetId, text, targetType = "event", rating = null, extra = {}) => run(async () => {
       if (!nickname()) cache("nickname", randomNickname());
       const row = { id: uuid(), user_id: userId(), nickname: nickname(), rating: rating ? Number(rating) : null, target_type: targetType, target_id: targetId, text: String(text || "").trim() || null, created_at: now(),
-        visited_at: extra.visited_at || null, companions: extra.companions && extra.companions.length ? extra.companions : null, highlights: extra.highlights && extra.highlights.length ? extra.highlights : null, photo_url: null,
-        time_known: Boolean(extra.time_known) };
+        visited_at: null, companions: extra.companions && extra.companions.length ? extra.companions : null, highlights: extra.highlights && extra.highlights.length ? extra.highlights : null, photo_url: null,
+        time_known: false }; // 방문 일시는 공개 표에 두지 않는다(아래 saveBenefit)
       if (extra.photo) row.photo_url = configured ? await uploadPhoto(extra.photo) : extra.photo;
       Object.assign(row, await verifyFields(extra.verify, extra.ticket));
       if (configured) await insert("reviews", row);
       cache("reviews", [row, ...list("reviews")]);
-      await saveBenefit(row.id, extra.benefit_kind || null);
-      return { ...row, benefit_kind: extra.benefit_kind || null };
+      await saveBenefit(row.id, extra.benefit_kind || null, { visited_at: extra.visited_at || null, time_known: extra.time_known });
+      return { ...row, benefit_kind: extra.benefit_kind || null, visited_at: extra.visited_at || null, time_known: Boolean(extra.time_known) };
     }),
     // 내 리뷰 수정·삭제 (설정 > 내 활동 > 내 리뷰)
     updateReview: (id, patch = {}) => run(async () => {
-      const cur = list("reviews").find(r => r.id === id);
-      if (!cur || cur.user_id !== userId()) throw new Error("내 리뷰만 고칠 수 있어요.");
+      const cur0 = list("reviews").find(r => r.id === id);
+      if (!cur0 || cur0.user_id !== userId()) throw new Error("내 리뷰만 고칠 수 있어요.");
+      const priv = list("review_benefits").find(b => b.review_id === id) || {};
+      const cur = { ...cur0, visited_at: priv.visited_at || cur0.visited_at || null, time_known: priv.visited_at ? Boolean(priv.time_known) : Boolean(cur0.time_known), benefit_kind: priv.benefit_kind ?? null };
       const row = { rating: patch.rating ? Number(patch.rating) : cur.rating, text: String(patch.text ?? cur.text ?? "").trim() || null,
         visited_at: patch.visited_at ?? cur.visited_at ?? null, companions: patch.companions ? (patch.companions.length ? patch.companions : null) : cur.companions ?? null,
         highlights: patch.highlights ? (patch.highlights.length ? patch.highlights : null) : cur.highlights ?? null, photo_url: cur.photo_url ?? null,
         time_known: patch.time_known !== undefined ? Boolean(patch.time_known) : Boolean(cur.time_known) };
+      const visit = { visited_at: row.visited_at, time_known: row.time_known };
+      row.visited_at = null; row.time_known = false; // 공개 표에서는 비운다
       if (patch.photo !== undefined) row.photo_url = patch.photo ? (configured && patch.photo.startsWith("data:") ? await uploadPhoto(patch.photo) : patch.photo) : null;
       if (patch.verify !== undefined || patch.ticket) Object.assign(row, await verifyFields(patch.verify, patch.ticket, cur));
       if (configured) await request(`/rest/v1/reviews?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId())}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
       cache("reviews", list("reviews").map(r => r.id === id ? { ...r, ...row } : r));
-      if (patch.benefit_kind !== undefined) await saveBenefit(id, patch.benefit_kind || null);
-      return { ...cur, ...row };
+      await saveBenefit(id, patch.benefit_kind !== undefined ? (patch.benefit_kind || null) : cur.benefit_kind, visit);
+      return { ...cur, ...row, ...visit };
     }),
     deleteReview: id => run(async () => {
       const cur = list("reviews").find(r => r.id === id);
       if (!cur || cur.user_id !== userId()) throw new Error("내 리뷰만 지울 수 있어요.");
       if (configured) await remove("reviews", `id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId())}`);
+      if (configured) { try { await remove("review_benefits", `review_id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId())}`); } catch (_) {} } // 방문 일시·받은 혜택도 함께
       cache("reviews", list("reviews").filter(r => r.id !== id)); cache("review_likes", list("review_likes").filter(l => l.review_id !== id)); cache("review_benefits", list("review_benefits").filter(b => b.review_id !== id)); return cur;
     }),
     // 칭호 (2026-11-28): 내 칭호 상태는 user_profiles.extra_fields.titles, 다른 사람 대표 칭호는 public_titles()
@@ -731,7 +736,7 @@
     }),
     getMyReports: () => list("reports").filter(r => r.user_id === userId()),
     // 내 리뷰 + 받은 혜택(본인만 보이는 review_benefits에서 붙인다)
-    getMyReviews: () => { const ben = Object.fromEntries(list("review_benefits").filter(b => b.user_id === userId()).map(b => [b.review_id, b.benefit_kind])); return list("reviews").filter(r => r.user_id === userId()).map(r => ({ ...r, benefit_kind: ben[r.id] ?? null })); },
+    getMyReviews: () => { const priv = Object.fromEntries(list("review_benefits").filter(b => b.user_id === userId()).map(b => [b.review_id, b])); return list("reviews").filter(r => r.user_id === userId()).map(r => { const p = priv[r.id] || {}; return { ...r, benefit_kind: p.benefit_kind ?? null, visited_at: p.visited_at || r.visited_at || null, time_known: p.visited_at ? Boolean(p.time_known) : Boolean(r.time_known) }; }); },
     getReports: () => list("reports"),
     addReport: report => run(async () => {
       if (!nickname()) cache("nickname", randomNickname());

@@ -770,6 +770,20 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .ymw-pad{height:88px}
 .ymw-it{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;font-size:17px;color:var(--ink2);cursor:pointer;transition:color .15s,transform .15s}
 .ymw-it.on{color:var(--ink);font-weight:800;transform:scale(1.08)}
+.omw-st{margin-top:18px}
+.omw-st-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.omw-st-h h2{font-size:16px;margin:0}.omw-st-h h2 span{font-size:12.5px;color:var(--ink2);font-weight:600;margin-left:4px}
+.omw-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.omw-row::-webkit-scrollbar{display:none}
+.omw-th{position:relative;flex:none;width:84px;aspect-ratio:9/16;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--chip,#F5F9F6);cursor:pointer}
+.omw-th img{width:100%;height:100%;object-fit:cover;display:block}
+.omw-th small{position:absolute;left:6px;bottom:5px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.omw-gm{font-size:14px;margin:14px 0 8px}.omw-gm span{font-size:12px;color:var(--ink2);font-weight:600}
+.omw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.omw-grid .omw-th{width:auto}
+.dv-also{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--chip,#F5F9F6)}
+.dv-also-h{margin:0 0 6px;font-size:13px;font-weight:700}
+.dv-ck{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;cursor:pointer}
+.dv-ck input{width:20px;height:20px;accent-color:var(--accent,#2F7A4F);flex:none}
+.dv-ck span{display:flex;flex-direction:column}.dv-ck small{font-size:12px;color:var(--ink2)}
 .st-rc{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:9px 14px;border:0;border-radius:999px;background:var(--pink-soft,#FCE7EE);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.st-rc span:last-child{color:var(--ink2);font-size:15px;line-height:1}
 .st-leg{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--ink2);margin:12px 0 4px}.st-leg span{display:flex;align-items:center;gap:4px}.st-leg small{margin-left:auto;color:var(--muted)}
 .st-leg i,.st-col i{display:block}.st-leg i{width:9px;height:9px;border-radius:2px}
@@ -1701,7 +1715,7 @@ const reviewType = () => "event";
 function applyReviews(it){
   const ds=window.dataService;
   if(!it.baseInit){ it.baseInit=true; if(typeof it.cnt==="number"&&it.cnt>0){ it.baseCnt=it.cnt; it.baseStar=it.star||0; } }
-  const db=ds.getReviews(it.id).map(r=>({id:r.id,user_id:r.user_id,n:ds.nicknameOf(r.user_id,r.nickname||"이름 없음"),r:r.rating||0,c:r.text||"",at:r.created_at,likes:ds.getLikes(r.id).length,liked:ds.likedByMe(r.id),flagged:ds.flaggedByMe(r.id),mine:r.user_id===ds.userId(),visited:r.visited_at,with:r.companions||[],good:r.highlights||[],photo:r.photo_url||"",verify:r.verify_level||"",hidden:["hidden","auto_hidden"].includes(r.mod_status)}));
+  const db=ds.getReviews(it.id).map(r=>({id:r.id,user_id:r.user_id,n:ds.nicknameOf(r.user_id,r.nickname||"이름 없음"),r:r.rating||0,c:r.text||"",at:r.created_at,likes:ds.getLikes(r.id).length,liked:ds.likedByMe(r.id),flagged:ds.flaggedByMe(r.id),mine:r.user_id===ds.userId(),visited:r.user_id===ds.userId()?(ds.getMyReviews().find(x=>x.id===r.id)?.visited_at||null):null,with:r.companions||[],good:r.highlights||[],photo:r.photo_url||"",verify:r.verify_level||"",hidden:["hidden","auto_hidden"].includes(r.mod_status)}));
   const samples=(it.sampleComments||[]).map((c,i)=>({id:null,sample:true,n:SAMPLE_NICKS[hashNum(it.id+i)%SAMPLE_NICKS.length],r:3+hashNum(c.c)%3,c:c.c,t:c.t,likes:hashNum(c.c+it.id)%6,at:""}));
   it.reviewList=[...db,...samples];
   const rated=db.filter(r=>r.r);
@@ -1719,7 +1733,7 @@ function reviewSection(it){
       ? `<span class="rv-sample">예시</span><span class="rv-likes">♡ ${r.likes}</span>`
       : `<button class="rv-btn ${r.liked?"on":""}" data-like="${r.id}" data-target="${esc(it.id)}" aria-label="좋아요">${r.liked?"♥":"♡"} ${r.likes}</button>${r.mine?`<span class="rv-sample">내 리뷰</span>`:`<button class="rv-btn" data-flag="${r.id}" data-target="${esc(it.id)}" ${r.flagged?"disabled":""}>${r.flagged?"신고됨":"신고"}</button>`}`;
     const when = r.sample ? esc(r.t||"") : dotDate(r.at);
-    const meta = [r.visited ? `${dotDate(r.visited)} 방문` : "", (r.with||[]).map(k => REV_WITH_L[k]?.l).filter(Boolean).join("·")].filter(Boolean).join(" · ");
+    const meta = [r.mine && r.visited ? `${dotDate(r.visited)} 방문` : "" /* 2026-12-04: 방문 날짜는 본인에게만 */, (r.with||[]).map(k => REV_WITH_L[k]?.l).filter(Boolean).join("·")].filter(Boolean).join(" · ");
     const goods = (r.good||[]).map(k => REV_GOOD_L[k]).filter(Boolean).map(x => `<span class="tag">${x.e} ${x.l}</span>`).join("");
     const extra = `${meta?`<small class="rv-meta">${esc(meta)}</small>`:""}${goods?`<div class="rv-goods">${goods}</div>`:""}${r.photo?`<img class="rv-photo" src="${esc(r.photo)}" alt="리뷰 사진" loading="lazy">`:""}`;
     const vf = verifyBadge(r.verify) + (r.hidden ? `<span class="rv-vf hid" title="관리자 검토 중이라 다른 사람에게는 보이지 않아요">숨김 처리됨 · 나만 보여요</span>` : "");
@@ -1736,7 +1750,7 @@ function reviewSection(it){
       const w = Object.entries(cw).sort((a,b)=>b[1]-a[1]).filter(([k]) => REV_WITH_L[k]).map(([k,n]) => `${REV_WITH_L[k].l} ${n}`).join(" · ");
       return g || w ? `<div class="rv-agg">${g?`<div class="rv-goods">${g}</div>`:""}${w?`<small>함께 온 사람: ${esc(w)}</small>`:""}</div>` : ""; })()}
     ${list.length < 2 ? "" : `<div class="rv-bar"><div class="seg2"><button data-rsort="new" data-target="${esc(it.id)}" aria-pressed="${sort==="new"}">최신순</button><button data-rsort="like" data-target="${esc(it.id)}" aria-pressed="${sort==="like"}">좋아요순</button></div></div>`}
-    ${list.map(item).join("") || `<div class="rv-first"><span class="rv-first-ic" aria-hidden="true">✍️</span><div><b>아직 리뷰가 없어요</b><small>다녀왔다면 첫 리뷰를 남겨 주세요</small></div><button type="button" class="rv-first-go" data-rwrite="${esc(it.id)}">첫 리뷰 쓰기</button></div>`}</div>`;
+    ${list.map(item).join("") || `<button type="button" class="rv-first-t" data-rwrite="${esc(it.id)}"><span aria-hidden="true">✍️</span> 아직 리뷰가 없어요 · <u>다녀왔다면 첫 리뷰를 남겨 주세요</u></button>`}</div>`;
 }
 /* ===== 리뷰 사진 방문 확인 (2026-11-26) =====
    사진 파일의 촬영 정보(EXIF: 찍은 시각·위치)를 기기 안에서 읽어 행사 기간·장소와 대조한다.
@@ -1885,8 +1899,7 @@ function reviewSheet(id, opts = {}){
     revIdx = null;
     if (ed) unlogReceipt(id, kstDate(ed.visited_at || ed.created_at));
     logReceipt(id, "리뷰", date, paid ?? Math.min(listPrice, paidPrice(it)));
-    // 사진은 기록 탭 달력에도 (나만 보기, 이미 남긴 사진이 없을 때만)
-    if (photo) { const d = diary(), key = `${date}|${id}`; if (!d.notes[key]?.photo) { d.notes[key] = {...(d.notes[key] || {}), photo}; saveDiary(d); } }
+    // 2026-12-04: 공개 리뷰 사진을 나만의 기록에 복사하지 않는다(공개 사진을 지워도 복사본이 남던 문제). 달력은 리뷰 사진을 직접 쓴다
     renderMap();
     const lv = result.value?.verify_level;
     if (ed) { back(); toast("리뷰를 수정했어요."); return; }
@@ -1960,7 +1973,7 @@ function detail(id,level){
   $("#dPlanBar") && ($("#dPlanBar").onclick = () => planSheet(id));
   if($("#dHomepage")) $("#dHomepage").onclick=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
   $("#dShare").onclick = () => shareLink({ title: e.name, text: BRAND.share.placeText ? `${BRAND.share.placeText} ${e.name}` : e.name, url: window.shareLinks.placeUrl(shareBase(), id) });
-  guideLater([GUIDE.review, ...($("#dPlan") ? [GUIDE.plan] : [])].filter(g => document.querySelector(typeof g.target === "string" ? g.target : "body")), 500);
+  guideLater([GUIDE.review, GUIDE.save, ...($("#dPlan") ? [GUIDE.plan] : [])].filter(g => document.querySelector(typeof g.target === "string" ? g.target : "body")), 500);
   $("#dReport").onclick = () => reportAbuse(id);
   if ($("#goProfile")) $("#goProfile").onclick = () => profileSheet(true);
 
@@ -3114,7 +3127,10 @@ function receiptHTML(month){
 
 /* ===== 기록 탭: 달력(지난 기록 + 앞으로의 계획) + 그 달 영수증 ===== */
 const DIARY_KEY = "culturemap-diary-v1";
-function diary(){ try { const d = JSON.parse(localStorage.getItem(DIARY_KEY)) || {}; return {notes:d.notes||{}, plans:d.plans||{}, cards:d.cards||{}, demo:d.demo||null}; } catch(_) { return {notes:{}, plans:{}, cards:{}, demo:null}; } }
+function diary(){ try { const d = JSON.parse(localStorage.getItem(DIARY_KEY)) || {}; const notes = d.notes || {};
+    // 2026-12-04: notes[].photo(리뷰 사진 복사본·옛 '달력 대표')는 더 이상 쓰지 않는다. 예시 기록의 사진만 남긴다
+    Object.keys(notes).forEach(k => { if (notes[k] && notes[k].photo && !(d.demo && k === `${d.demo.date}|${d.demo.id}`)) { const {photo, ...rest} = notes[k]; notes[k] = rest; } });
+    return {notes, plans:d.plans||{}, cards:d.cards||{}, demo:d.demo||null}; } catch(_) { return {notes:{}, plans:{}, cards:{}, demo:null}; } }
 function saveDiary(d){ const prev = diary(); try { localStorage.setItem(DIARY_KEY, JSON.stringify(d)); syncDiaryDiff(prev, d); return true; } catch(_) { toast("저장 공간이 부족해요. 사진 크기를 줄이거나 지난 사진을 지워 주세요."); return false; } }
 /* ===== 기록(메모·사진·갈 날짜·영수증)을 로그인한 계정에 저장 (2026-11-16)
    - 기기(localStorage)는 화면용 사본, 원본은 Supabase diary_entries
@@ -3677,10 +3693,10 @@ function omwSheet(id, date, opts = {}){
 
 /* 기록 탭에 보관한 오문완 카드 (2026-12-01) */
 const cardsOf = (date, id) => Object.entries(diary().cards).filter(([k]) => k.startsWith(`${date}|${id}|`)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-function omwCardSheet(key){
+function omwCardSheet(key, backTo){
   const c = diary().cards[key]; if (!c) return;
   const [date, id] = key.split("|"), it = recItem(id, date), src = dpSrc(c.photo);
-  const back = () => { closeSheet(); renderPage(); };
+  const back = backTo || (() => { closeSheet(); renderPage(); });
   let armed = false;
   sheet(`<div class="sh-h"><h2>오문완 카드</h2><button class="x" id="ocX" aria-label="닫기">${ico.x}</button></div>
     <p class="note">${esc(it?.name || "")} · ${Number(date.slice(5,7))}월 ${Number(date.slice(8))}일${c.at && kstDate(new Date(c.at).toISOString()) !== date ? ` · ${new Date(c.at).getMonth() + 1}월 ${new Date(c.at).getDate()}일에 만듦` : ""}</p>
@@ -3716,7 +3732,7 @@ function periodRows(){
 function periodLabel(){ const [y, m] = S.recMonth.split("-").map(Number), p = S.recPeriod || "m"; return p === "all" ? "지금까지" : p === "y" ? `${y}년` : `${m}월`; }
 function calCellHTML(date, list, plans, d, dow){
   const shown = list.filter(recPass), first = shown[0], n = first ? noteOf(date, first.id) : {};
-  const poster = first ? posterOf(findAny(first.id)) : "", mine = dpSrc(n.photo);
+  const poster = first ? posterOf(findAny(first.id)) : "", mine = first?.rev?.photo_url || dpSrc(n.photo || (n.extras || [])[0]);
   const img = poster || mine, fb = poster && mine ? mine : "";
   return `<button class="cal-c${date === REC_TODAY ? " today" : ""}${date === S.recDay ? " sel" : ""}${first ? " has" : ""}${img ? " ph" : ""}" data-recday="${date}" style="${first ? `--gc:${genreCol(first.genre)}` : ""}" aria-label="${Number(date.slice(5,7))}월 ${d}일${shown.length ? ` 다녀온 곳 ${shown.length}곳` : ""}${plans.length ? ` 계획 ${plans.length}건` : ""}">
     ${img ? `<img class="cal-img" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" ${fb ? `data-fb="${esc(fb)}"` : ""} onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute('data-fb')}else{this.parentNode.classList.remove('ph');this.remove()}">` : ""}
@@ -3748,6 +3764,23 @@ function dayRecordHTML(date, x){
   </article>`;
 }
 const wonN = n => `${Math.round(n || 0).toLocaleString()}원`; // 0원도 숫자로(통계용)
+/* ---------- 오문완 카드 모아보기 (2026-12-04) ----------
+   기록 탭 통계 아래 가로 줄(최근 카드부터) + 전체 보기(월별 격자). 누르면 크게 보고 다시 공유·삭제 */
+const allCards = () => Object.entries(diary().cards || {}).sort((a, b) => (b[1].at || 0) - (a[1].at || 0) || b[0].localeCompare(a[0]));
+function omwStripHTML(){
+  const cards = allCards(); if (!cards.length) return "";
+  return `<section class="omw-st"><div class="omw-st-h"><h2>내 오문완 카드 <span>${cards.length}장</span></h2>${cards.length > 4 ? '<button class="linkbtn" id="omwAll">전체 보기 ›</button>' : ""}</div>
+    <div class="omw-row" data-dragscroll>${cards.slice(0, 12).map(([k, c]) => { const [date, id] = k.split("|"), it = recItem(id, date);
+      return `<button class="omw-th" data-omwview="${esc(k)}" aria-label="${esc(it?.name || "오문완 카드")} · ${Number(date.slice(5,7))}월 ${Number(date.slice(8))}일"><img src="${esc(dpSrc(c.photo))}" alt="" loading="lazy" onerror="this.remove()"><small>${Number(date.slice(5,7))}.${Number(date.slice(8))}</small></button>`; }).join("")}</div></section>`;
+}
+function omwGallerySheet(){
+  const groups = {}; allCards().forEach(([k, c]) => { const ym = k.slice(0, 7); (groups[ym] = groups[ym] || []).push([k, c]); });
+  sheet(`<div class="sh-h"><h2>내 오문완 카드</h2><button class="x" id="ogX" aria-label="닫기">${ico.x}</button></div>
+    ${Object.entries(groups).map(([ym, list]) => `<h3 class="omw-gm">${ym.slice(0,4)}년 ${Number(ym.slice(5))}월 <span>${list.length}장</span></h3>
+      <div class="omw-grid">${list.map(([k, c]) => `<button class="omw-th" data-omwg="${esc(k)}"><img src="${esc(dpSrc(c.photo))}" alt="" loading="lazy" onerror="this.remove()"><small>${Number(k.slice(5,7))}.${Number(k.slice(8,10))}</small></button>`).join("")}</div>`).join("")}`);
+  $("#ogX").onclick = () => { closeSheet(); renderPage(); };
+  document.querySelectorAll("[data-omwg]").forEach(b => b.onclick = () => omwCardSheet(b.dataset.omwg, omwGallerySheet));
+}
 function statsHTML(){
   const p = S.recPeriod || "m", rows = periodRows(), [y] = S.recMonth.split("-").map(Number);
   const count = rows.length, spent = rows.reduce((a, r) => a + (r.paid || 0), 0), saved = rows.reduce((a, r) => a + Math.max(0, (r.price || 0) - (r.paid || 0)), 0);
@@ -3847,6 +3880,7 @@ function recordPage(pg){
     ${nav}${filters}
     ${S.recView === "map" ? `<div class="seg2 seg3 gv-p" role="tablist" aria-label="지도 기간">${[["m","이번 달"],["y","올해"],["all","전체"]].map(([k, l]) => `<button role="tab" data-recp="${k}" aria-pressed="${S.recPeriod === k}">${l}</button>`).join("")}</div>${guViewHTML()}` : calView}
     ${statsHTML()}
+    ${omwStripHTML()}
     ${monthTitlesHTML(month)}
     <button class="blk" id="recShare" style="width:100%;margin-top:18px">📤 ${m}월 기록 이미지로 공유</button>
     <p class="note" style="margin-top:12px">🔒 나만의 기록과 낸 금액은 다른 사람에게 보이지 않아요. 로그인하면 계정에 저장돼요.</p>`;
@@ -3874,6 +3908,7 @@ function recordPage(pg){
   pg.querySelectorAll("[data-memo]").forEach(b => b.onclick = () => privateSheet(S.recDay, b.dataset.memo));
   pg.querySelectorAll("[data-omw]").forEach(b => b.onclick = () => omwSheet(b.dataset.omw, S.recDay));
   pg.querySelectorAll("[data-omwview]").forEach(b => b.onclick = () => omwCardSheet(b.dataset.omwview));
+  $("#omwAll") && ($("#omwAll").onclick = omwGallerySheet);
   pg.querySelectorAll("[data-rvnew]").forEach(b => b.onclick = () => reviewSheet(b.dataset.rvnew, {back: () => { closeSheet(); renderPage(); }}));
   pg.querySelectorAll("[data-rvedit2]").forEach(b => b.onclick = () => { const r = window.dataService.getMyReviews().find(x => x.id === b.dataset.rvedit2); if (r) reviewSheet(r.target_id, {edit:r, back: () => { closeSheet(); renderPage(); }}); });
   pg.querySelectorAll("[data-pvrev]").forEach(b => b.onclick = () => reviewSheet(b.dataset.pvrev, { back: recBack }));
@@ -4003,9 +4038,16 @@ function myReviewsSheet(){
 }
 function deleteReviewSheet(r){
   const it = findAny(r.target_id);
+  // 2026-12-04: 그날의 나만의 기록·오문완 카드를 함께 지울지 고른다(기록은 리뷰가 있어야 보이므로, 남기면 다음에 같은 날 같은 곳 리뷰를 쓸 때 다시 나타난다)
+  const day = kstDate(r.visited_at || r.created_at), noteKey = `${day}|${r.target_id}`, d0 = diary();
+  const hasNote = hasPrivate(d0.notes[noteKey]), cardKeys = Object.keys(d0.cards || {}).filter(k => k.startsWith(`${noteKey}|`));
   sheet(`<div class="sh-h"><h2>리뷰 삭제</h2><button class="x" id="dvX" aria-label="닫기">${ico.x}</button></div>
     <p>${it ? `<b>${esc(it.name)}</b>에 남긴 ` : ""}리뷰를 지울까요?</p>
-    <p class="note">지우면 되돌릴 수 없어요. 이 리뷰로 반영된 상황 필터 투표와 이번 달 영수증 기록도 함께 빠져요. 기록 탭에 저장된 사진·메모는 그대로 남아요.</p>
+    <p class="note">지우면 되돌릴 수 없어요. 이 리뷰로 반영된 상황 필터 투표와 영수증 기록도 함께 빠져요.</p>
+    ${hasNote || cardKeys.length ? `<div class="dv-also"><p class="dv-also-h">함께 지울 것</p>
+      ${hasNote ? `<label class="dv-ck"><input type="checkbox" id="dvNote" checked><span>나만의 기록<small>영감·인상 깊었던 순간·추가 사진</small></span></label>` : ""}
+      ${cardKeys.length ? `<label class="dv-ck"><input type="checkbox" id="dvCards" checked><span>오문완 카드 ${cardKeys.length}장</span></label>` : ""}
+      <p class="note" style="margin:4px 0 0">체크를 풀면 남겨 둬요. 남긴 기록은 같은 날 같은 곳에 리뷰를 다시 쓰면 다시 보여요.</p></div>` : ""}
     <div class="err" id="dvErr"></div>
     <div class="acts"><button class="out" id="dvC">취소</button><button class="blk danger" id="dvOk">삭제</button></div>`);
   $("#dvX").onclick = myReviewsSheet; $("#dvC").onclick = myReviewsSheet;
@@ -4017,7 +4059,9 @@ function deleteReviewSheet(r){
     if (!ds.getMyReviews().some(x => x.target_id === r.target_id) && ds.addSituationVotes && (ds.getSituationVotes() || []).some(v => v.event_id === r.target_id && v.user_id === ds.userId())) await ds.addSituationVotes(r.target_id, []);
     revIdx = null;
     unlogReceipt(r.target_id, kstDate(r.visited_at || r.created_at));
-    renderMap(); myReviewsSheet(); toast("리뷰를 삭제했어요.");
+    const delNote = Boolean($("#dvNote")?.checked), delCards = Boolean($("#dvCards")?.checked);
+    if (delNote || delCards) { const d = diary(); if (delNote) delete d.notes[noteKey]; if (delCards) cardKeys.forEach(k => delete d.cards[k]); saveDiary(d); }
+    renderMap(); myReviewsSheet(); toast(delNote || delCards ? "리뷰와 고른 기록을 삭제했어요." : "리뷰를 삭제했어요.");
   };
 }
 function nicknameSheet(){
@@ -4214,9 +4258,12 @@ const GUIDE = {
   review:  { key: "review",  target: "#dVer2", title: "리뷰가 곧 기록이에요",
     visual: `<div class="gv-flow"><span><i>✍️</i>리뷰 쓰기</span><em aria-hidden="true">→</em><span><i>📅</i>기록 탭 달력</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
     text: "다녀와서 리뷰를 쓰면 기록 탭에 자동으로 남아요." },
+  save:    { key: "save",    target: "#dSave", title: "찜하기",
+    visual: `<div class="gv-two"><div><span class="gv-ic gv-heart">♥</span><b>찜</b><small>일단 모아 두기</small></div></div>`,
+    text: "오른쪽 위 하트를 누르면 찜 목록에 모여요. 묶음을 만들어 나눠 담을 수도 있어요." },
   plan:    { key: "plan",    target: "#dPlan", title: "일정 잡기",
-    visual: `<div class="gv-two"><div><span class="gv-ic gv-heart">♥</span><b>찜</b><small>일단 모아 두기</small></div><div><span class="gv-ic">📅</span><b>일정 잡기</b><small>날짜를 정하면 달력에</small></div></div>`,
-    text: "위 달력 버튼으로 갈 날짜를 정하면 기록 탭 달력에 표시돼요. 날짜가 지나면 다녀왔는지 물어봐요." },
+    visual: `<div class="gv-two"><div><span class="gv-ic">📅</span><b>일정 잡기</b><small>날짜를 정하면 달력에</small></div></div>`,
+    text: "하트 옆 달력 버튼으로 갈 날짜를 정하면 기록 탭 달력에 표시돼요. 날짜가 지나면 다녀왔는지 물어봐요." },
   record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요",
     visual: `<div class="gv-flow"><span><i>✍️</i>리뷰</span><em aria-hidden="true">→</em><span><i>📅</i>달력 기록</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
     text: "날짜를 누르면 그날의 기록을 다시 볼 수 있어요." },
