@@ -1806,13 +1806,17 @@ const PHOTO_MSG = {
 const verifyBadge = lv => lv === "ticket" ? `<span class="rv-vf tk" title="티켓·예매 내역으로 방문을 확인했어요">🎫 방문 인증</span>` : lv === "photo" ? `<span class="rv-vf" title="사진 촬영 시각·장소가 행사와 맞아요">📷 현장 사진</span>` : "";
 function reviewSheet(id, opts = {}){
   const it=findAny(id); if(!it) return;
+  // 2026-12-04: 아직 시작 전인 행사는 리뷰를 받지 않음(방문 날짜는 행사 시작일 이후만)
+  if (!opts.edit && !isAlwaysOpen(it) && it.start && it.start > REC_TODAY) {
+    toast(`아직 시작 전인 행사예요. ${Number(it.start.slice(5,7))}월 ${Number(it.start.slice(8))}일부터 리뷰를 남길 수 있어요.`); return;
+  }
   if(needLogin("리뷰 작성", () => backToDetail(id), opts.edit ? null : {kind:"review", id})) return;
   const ed = opts.edit || null; // 수정할 내 리뷰
   // 방문 일시: 지금으로 자동 입력, 틀리면 고칠 수 있게. 행사 기간 안에서만
   const k = new Date(Date.now() + 9*3600e3), mm = Math.floor(k.getUTCMinutes()/10)*10;
   let day = REC_TODAY; if (!isAlwaysOpen(it) && it.end && it.end < day) day = it.end;
   if (ed) day = kstDate(ed.visited_at || ed.created_at) || day;
-  const minDay = !isAlwaysOpen(it) && it.start ? it.start : "", maxDay = REC_TODAY;
+  const minDay = !isAlwaysOpen(it) && it.start ? it.start : "", maxDay = !isAlwaysOpen(it) && it.end && it.end < REC_TODAY ? it.end : REC_TODAY;
   const tm = ed && ed.visited_at ? new Date(Date.parse(ed.visited_at) + 9*3600e3).toISOString().slice(11,16) : `${String(k.getUTCHours()).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
   let rating = ed?.rating || 0, photo = undefined; // undefined = 사진 그대로, "" = 지움, dataURL = 새 사진
   let photoVerify = undefined, ticket = null; // 사진 방문 확인 결과, 티켓·예매 내역 사진(dataURL)
@@ -1883,6 +1887,8 @@ function reviewSheet(id, opts = {}){
     const date = $("#rvD").value, time = $("#rvTm").value || "12:00";
     if(!date){ $("#rvErr").textContent="다녀온 날짜를 골라 주세요."; return; }
     if(date > REC_TODAY){ $("#rvErr").textContent="미래 날짜는 고를 수 없어요."; return; }
+    if(minDay && date < minDay){ $("#rvErr").textContent=`행사 시작일(${minDay.slice(5).replace("-","/")}) 이후 날짜를 골라 주세요.`; return; }
+    if(date > maxDay){ $("#rvErr").textContent=`행사 종료일(${maxDay.slice(5).replace("-","/")}) 이전 날짜를 골라 주세요.`; return; }
     if(!rating){ $("#rvErr").textContent="별점을 골라 주세요."; return; }
     const paidRaw = $("#rvPaid").value.trim(), paid = paidRaw === "" ? null : Number(paidRaw);
     if(paid != null && (!Number.isFinite(paid) || paid < 0 || paid > 1000000)){ $("#rvErr").textContent="낸 금액은 0원에서 100만 원 사이로 적어 주세요."; return; }
