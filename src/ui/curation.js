@@ -197,20 +197,15 @@
   }
   function guSheet(gu) {
     CUR.pool = null; CUR.pool = basePool();
-    let L, counts; try { L = localTopic(gu); counts = guCounts(); } finally { CUR.pool = null; }
+    let L; try { L = localTopic(gu); } finally { CUR.pool = null; }
     const evs = L.items.filter(isEvent), places = L.items.filter(e => !isEvent(e));
     let empty = "";
-    if (!evs.length) {
-      const [r0, c0] = GU_POS[gu];
-      const nb = Object.keys(counts).map(g => ({ g, d: Math.hypot(GU_POS[g][0] - r0, GU_POS[g][1] - c0), n: counts[g] })).filter(x => x.d > 0).sort((a, b) => a.d - b.d || b.n - a.n)[0];
-      // 2026-12-04: 안내 문장 바로 밑에 이 구의 '언제 가도 무료' 목록이 붙어 있어 이웃 구 목록처럼 읽히던 문제 →
-      // 이웃 구는 버튼 한 줄로 분리하고, 아래 목록 제목에 구 이름을 붙인다
-      empty = `<p class="cu-empty">이번 주에 여는 행사가 없어요.</p>${nb ? `<button class="cu-nb" data-curgu="${nb.g}">가까운 <b>${nb.g}</b> 이번 주 행사 <b>${nb.n}건</b> 보기<span aria-hidden="true">›</span></button>` : ""}`;
-    }
+    // 2026-12-04: 행사가 없으면 그 사실만 짧게. 이웃 구로 보내는 안내는 엉뚱하게 느껴져 뺐다
+    if (!evs.length) empty = `<p class="cu-empty">이번 주에 여는 행사가 없어요.</p>`;
     sheet(`<div class="sh-h"><h2>${gu} 이번 주 문화생활</h2><button class="x" id="cuX" aria-label="닫기">${ico.x}</button></div>
       <p class="note">이번 주 행사 ${evs.length}건 · 상시 무료 전시·공간 ${places.length}곳</p>
       <h3 class="cu-sh3">이번 주 행사</h3>${evs.length ? `<div class="cu-grid">${evs.slice(0, 40).map((e, i) => gridCard(e, L.meta(e), { badge: dday(e) })).join("")}</div>` : empty}
-      ${places.length ? `<h3 class="cu-sh3">${gu}에서 언제 가도 무료</h3><div class="cu-grid">${places.slice(0, 20).map(e => gridCard(e, L.meta(e), {})).join("")}</div>` : ""}`);
+      ${places.length ? `<h3 class="cu-sh3">${gu} 상시 무료 전시·공간</h3><div class="cu-grid">${places.slice(0, 20).map(e => gridCard(e, L.meta(e), {})).join("")}</div>` : ""}`);
     $("#cuX").onclick = closeSheet;
   }
 
@@ -431,7 +426,6 @@
 .cu-guline svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--pink-deep,#AE4269);stroke-width:2.2;stroke-linejoin:round}
 .cu-link{border:0;background:none;padding:0;font:inherit;font-weight:800;color:#22603C;text-decoration:underline;text-underline-offset:2px}
 .cu-empty{font-size:13px;color:var(--ink2);margin:12px 2px 0}
-.cu-nb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:10px 0 4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}.cu-nb b{font-weight:700}.cu-nb span{font-size:18px;color:var(--ink2);line-height:1}
 .cu-banner{width:100%;display:flex;align-items:center;gap:14px;padding:18px;border:0;border-radius:18px;background:#FCE7EE;text-align:left;color:var(--ink)}
 .cu-tk{flex:none;width:74px;height:86px;border-radius:10px;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:rotate(-5deg)}
 .cu-tk small{font-size:11px;font-weight:700;color:#F8D5E2}.cu-tk b{font-size:24px;font-weight:900;line-height:1}
