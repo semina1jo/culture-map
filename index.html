@@ -332,6 +332,11 @@ form textarea{min-height:110px;resize:vertical}
 .splash.sp-out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 280ms var(--ease-std,ease) 150ms,visibility 0s linear 430ms}
 .splash.sp-out .sp-in,.splash.sp-out .sp-dots{opacity:0;transition:opacity 150ms var(--ease-out-view,ease-in)}
 .app.pre-enter{opacity:0}
+/* 데스크톱 웹: 로딩화면도 가상 폰 테두리(.app과 같은 위치·크기) 안에서만 보인다 (2026-12-04) */
+.splash{inset:auto;top:12px;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));margin:0 auto;max-width:420px;height:min(880px,calc(100% - 24px));border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+@media (max-width:520px), (max-height:500px) and (pointer:coarse){
+  .splash{inset:0;margin:0;max-width:none;height:auto;border-radius:0;box-shadow:none}
+}
 /* 같은 탭에서 새로고침: 로딩화면 없이 바로 본 화면 (2026-12-04) */
 .no-splash .splash{display:none}.no-splash .app.pre-enter{opacity:1}
 .app.entering{opacity:1;transition:opacity 280ms var(--ease-std,ease) 150ms}
