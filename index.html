@@ -1930,8 +1930,7 @@ function detail(id,level){
   const benL = f.rule ? [f.rule.l] : [...new Set((e.ben || []).map(r => r.l))];
   const canPlan = !e.end || isAlwaysOpen(e) || e.end >= REC_TODAY;
   const passed = planPassed(id); // 갈 날짜가 지났고 아직 리뷰 전이면 하단 버튼이 '다녀왔어요 · 리뷰 쓰기'
-  // 2026-12-04: 하단 메인 버튼은 리뷰 쓰기(리뷰 = 기록). 일정 잡기는 사진 위 원형 아이콘으로. 아직 시작 전인 행사만 하단도 일정 잡기
-  const notStarted = !isAlwaysOpen(e) && Boolean(e.start) && e.start > REC_TODAY;
+  // 2026-12-04: 하단 메인 버튼은 모든 상세에서 리뷰 쓰기(리뷰 = 기록). 일정 잡기는 사진 위 원형 아이콘으로만
   sheet(`<div class="${tier(f.price)} dt">
     ${S.fromShare === id ? `<p class="rcv-pill">${esc(BRAND.share.receivedPlace)}</p>` : ""}
     <div class="hero dt-hero" ${e.photo?`style="--hb:url('${esc(e.photo)}')"`:""}>${e.photo?`<img src="${esc(e.photo)}" alt="${e.is_public_culture?"행사 이미지":"제보 사진"}">`:EMOJI[e.genre]}<span class="badge">${e.genre} · ${e.is_public_culture?esc(e.source):rep?e.src:"예시 데이터"}</span>
@@ -1963,14 +1962,13 @@ function detail(id,level){
     </div>
     <div class="dt-report"><button class="linkbtn" id="dReport">광고·허위 정보 신고</button></div>
     <div class="dt-bar"><div class="dt-price"><b>${f.rule?`<s style="font-size:13px;color:var(--muted);font-weight:500">${won(e.price)}</s> `:lowestSeat(e)?`<small style="font-size:11px;font-weight:700;opacity:.75;margin-right:3px">최저석</small>`:""}${priceText(e,f)}</b><small>${f.rule?`혜택가 · ${esc(f.rule.l)}`:isCultureDay()&&benL.some(l=>/문화가 있는 날|수요일/.test(l))?"오늘 수요일 혜택":"1인 기준"}</small></div>
-      ${notStarted && !passed?`<button class="blk dt-go ${diary().plans[id]?"on":""}" id="dPlanBar">${diary().plans[id] ? "📅 "+diary().plans[id].slice(5).replace("-","/")+" 방문 예정" : "📅 일정 잡기"}</button>`:`<button class="blk dt-go" id="dVer2">✍️ ${passed?"다녀왔어요 · ":""}리뷰 쓰기</button>`}</div></div>`,{placeId:id,level});
+      <button class="blk dt-go" id="dVer2">✍️ ${passed?"다녀왔어요 · ":""}리뷰 쓰기</button></div></div>`,{placeId:id,level});
   $("#dVer2") && ($("#dVer2").onclick = () => reviewSheet(id));
   $("#dX").onclick = closeSheet;
   // 찜: 찜 안 한 곳이면 찜하고 컬렉션 고르기, 찜한 곳이면 컬렉션 고르기·찜 해제 (src/ui/collections.js, 2026-11-21)
   $("#dSave").onclick = ev => window.collections.onSaveButton(id, ev.currentTarget);
   $("#dNaver").onclick = () => openNaverMap(e.place||e.name);
   $("#dPlan") && ($("#dPlan").onclick = () => planSheet(id));
-  $("#dPlanBar") && ($("#dPlanBar").onclick = () => planSheet(id));
   if($("#dHomepage")) $("#dHomepage").onclick=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
   $("#dShare").onclick = () => shareLink({ title: e.name, text: BRAND.share.placeText ? `${BRAND.share.placeText} ${e.name}` : e.name, url: window.shareLinks.placeUrl(shareBase(), id) });
   guideLater([GUIDE.review, GUIDE.save, ...($("#dPlan") ? [GUIDE.plan] : [])].filter(g => document.querySelector(typeof g.target === "string" ? g.target : "body")), 500);
