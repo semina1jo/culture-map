@@ -717,6 +717,7 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .om-lb2{display:flex;justify-content:space-between;align-items:center;height:18px;font-size:13px;font-weight:600;color:var(--ink2)}.om-lb2 small{font-weight:500;font-size:12px}
 .om-lb2 button{height:32px;margin:-7px -8px -7px 0;padding:0 8px;border:0;background:transparent;font-size:12px;font-weight:600;color:#55702A}
 .om-chips{display:flex;flex-wrap:wrap;gap:6px}
+.om-memo{display:flex;align-items:center;gap:8px;margin-top:4px}.om-memo input{flex:1;min-width:0;height:42px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:14px}.om-memo small{font-size:11.5px;color:var(--ink2)}
 .om-chips button{height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink2)}
 .om-chips button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#FFFAF3;font-weight:600}
 .om-chips button:disabled{opacity:.4}
@@ -762,7 +763,14 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .st-g{display:grid;gap:7px;margin-top:6px}.st-gr{display:grid;grid-template-columns:86px 1fr 26px;align-items:center;gap:8px;font-size:12.5px}.st-gr b{text-align:right;font-variant-numeric:tabular-nums}
 .st-gt{height:10px;background:var(--chip);border-radius:4px;overflow:hidden}.st-gt i{display:block;height:100%;border-radius:0 4px 4px 0}
 .st-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.st-nums div{background:var(--chip);border-radius:12px;padding:10px 12px}.st-nums small{display:block;color:var(--muted);font-size:11.5px}.st-nums b{font-size:18px;font-variant-numeric:tabular-nums}.st-nums b.g{color:var(--grn)}
-.st-rc{margin-top:8px;font-size:12.5px;padding:0}
+ .ymw{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;height:220px;margin:8px 0 12px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.ymw-band{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:var(--chip,#F5F9F6);pointer-events:none}
+.ymw-col{position:relative;height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scroll-padding-top:88px;scrollbar-width:none;overscroll-behavior:contain;outline:0}
+.ymw-col::-webkit-scrollbar{display:none}
+.ymw-pad{height:88px}
+.ymw-it{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;font-size:17px;color:var(--ink2);cursor:pointer;transition:color .15s,transform .15s}
+.ymw-it.on{color:var(--ink);font-weight:800;transform:scale(1.08)}
+.st-rc{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:9px 14px;border:0;border-radius:999px;background:var(--pink-soft,#FCE7EE);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.st-rc span:last-child{color:var(--ink2);font-size:15px;line-height:1}
 .st-leg{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--ink2);margin:12px 0 4px}.st-leg span{display:flex;align-items:center;gap:4px}.st-leg small{margin-left:auto;color:var(--muted)}
 .st-leg i,.st-col i{display:block}.st-leg i{width:9px;height:9px;border-radius:2px}
 i.sp{background:var(--ink2)}i.sv{background:var(--green)}
@@ -951,7 +959,7 @@ window.BRAND = BRAND;
 document.getElementById("appTitle") && (document.getElementById("appTitle").textContent = BRAND.appName);
 
 /* ===== 기준값 ===== */
-const TODAY = "2026-11-02";
+const TODAY = window.dataService.today(); // 2026-12-04: 시연용 고정 날짜(11/2) 때문에 상세 D-day·막차 표시가 약 32일 어긋나던 문제
 const FILTER_TODAY = window.dataService.today();
 const CAL_MIN = "2026-11", CAL_MAX = "2026-12";
 /* 문화 종류. '무료 공간'(도서관 등)은 2026-11-16 서울시 문화공간 정보 연동 때, '팝업'은 2026-11-19 추가(지금은 장소 등록 신청으로만 들어옴) */
@@ -1585,7 +1593,7 @@ function renderMap(){
     }
     const e = c.list[0], f = eff(e), p = c.p, loc = { lat: c.lat, lng: c.lng };
     // 핀 아래 작은 꼬리표: 알아야 할 상태(혜택·할인·마감·제보·예시·최저석)만 보이고, '바로 입장'처럼 일반 정보는 상세에서 (8차 시안 핀)
-    const sk = f.rule?.t==="wday" ? ["🎬 문화가 있는 날","ben"] : f.rule ? ["🎟️ 내 혜택가","ben"] : e.src==="사용자 제보" ? ["제보",""] : lowestSeat(e) ? ["최저석",""] : discounts.some(d=>d.ref===e.id&&d.left>0) ? ["오늘 할인","ben"] : isDemoCulture(e) ? ["예시",""] : soon(e) ? ["곧 종료","hot"] : null;
+    const sk = f.rule?.t==="wday" ? ["🎬 문화가 있는 날","ben"] : f.rule ? ["🎟️ 내 혜택가","ben"] : e.src==="사용자 제보" ? ["제보",""] : lowestSeat(e) ? ["최저석",""] : isDemoCulture(e) ? ["예시",""] : soon(e) ? ["곧 종료","hot"] : null;
     return `<button class="pin ${tier(f.price)} ${S.sel===e.id?"sel":""} ${f.rule?"ben":""} ${e.src==="사용자 제보"?"rep":""} ${isDemoCulture(e)?"demo":""}" style="left:${p.x}px;top:${p.y}px" data-lat="${loc.lat}" data-lng="${loc.lng}" data-peek="${e.id}" aria-label="${esc(e.name)} ${priceText(e,f)}${isDemoCulture(e)?" (예시)":""}">
       <span class="p"><span class="e">${pinThumb(e)}</span>${priceText(e,f)}</span>
       ${sk?`<span class="s ${sk[1]}">${sk[0]}</span>`:""}</button>`;
@@ -1720,15 +1728,15 @@ function reviewSection(it){
   };
   const full=Math.round(it.star||0);
   return `<div class="sec"><h3>리뷰</h3>
-    <div class="rv-sum">${it.cnt
-      ?`<b class="rv-avg">${it.star.toFixed(1)}</b><div><div class="rv-sum-stars" aria-label="5점 만점에 ${it.star.toFixed(1)}점">${starStr(full)}</div><small>평가 ${it.cnt}개</small></div>`
-      :`<b class="rv-avg muted">-</b><div><div class="rv-sum-stars">${starStr(0)}</div><small>아직 평가가 없어요. 첫 별점을 남겨주세요.</small></div>`}</div>
+    ${it.cnt // 2026-12-04: 평가가 없으면 빈 별점 칸 대신 아래 '첫 리뷰 쓰기' 카드 하나만
+      ?`<div class="rv-sum"><b class="rv-avg">${it.star.toFixed(1)}</b><div><div class="rv-sum-stars" aria-label="5점 만점에 ${it.star.toFixed(1)}점">${starStr(full)}</div><small>평가 ${it.cnt}개</small></div></div>`
+      :""}
     ${(() => { const db = it.reviewList.filter(r => !r.sample); const cg = {}, cw = {}; db.forEach(r => { (r.good||[]).forEach(k => cg[k] = (cg[k]||0)+1); (r.with||[]).forEach(k => cw[k] = (cw[k]||0)+1); });
       const g = Object.entries(cg).sort((a,b)=>b[1]-a[1]).slice(0,4).filter(([k]) => REV_GOOD_L[k]).map(([k,n]) => `<span class="tag">${REV_GOOD_L[k].e} ${REV_GOOD_L[k].l} ${n}</span>`).join("");
       const w = Object.entries(cw).sort((a,b)=>b[1]-a[1]).filter(([k]) => REV_WITH_L[k]).map(([k,n]) => `${REV_WITH_L[k].l} ${n}`).join(" · ");
       return g || w ? `<div class="rv-agg">${g?`<div class="rv-goods">${g}</div>`:""}${w?`<small>함께 온 사람: ${esc(w)}</small>`:""}</div>` : ""; })()}
     ${list.length < 2 ? "" : `<div class="rv-bar"><div class="seg2"><button data-rsort="new" data-target="${esc(it.id)}" aria-pressed="${sort==="new"}">최신순</button><button data-rsort="like" data-target="${esc(it.id)}" aria-pressed="${sort==="like"}">좋아요순</button></div></div>`}
-    ${list.map(item).join("") || `<button type="button" class="rv-empty" data-rwrite="${esc(it.id)}">아직 리뷰가 없어요. <u>다녀왔다면 첫 리뷰를 남겨 주세요</u></button>`}</div>`;
+    ${list.map(item).join("") || `<div class="rv-first"><span class="rv-first-ic" aria-hidden="true">✍️</span><div><b>아직 리뷰가 없어요</b><small>다녀왔다면 첫 리뷰를 남겨 주세요</small></div><button type="button" class="rv-first-go" data-rwrite="${esc(it.id)}">첫 리뷰 쓰기</button></div>`}</div>`;
 }
 /* ===== 리뷰 사진 방문 확인 (2026-11-26) =====
    사진 파일의 촬영 정보(EXIF: 찍은 시각·위치)를 기기 안에서 읽어 행사 기간·장소와 대조한다.
@@ -1767,7 +1775,7 @@ const PHOTO_RADIUS_M = 300;
 function photoCheck(it, meta){
   if (!meta || !meta.date) return { photo_check: "none" };
   const out = { taken_at: `${meta.date}T${meta.time || "00:00"}` };
-  const inPeriod = meta.date <= REC_TODAY && (isAlwaysOpen(it) || ((!it.start || meta.date >= it.start) && (!it.end || meta.date <= it.end)));
+  const inPeriod = meta.date <= REC_TODAY && meta.date >= addFilterDays(REC_TODAY, -30) && (isAlwaysOpen(it) || ((!it.start || meta.date >= it.start) && (!it.end || meta.date <= it.end))); // 2026-12-04: 최근 30일 안 사진만
   if (!inPeriod) return { ...out, photo_check: "mismatch", why: "date" };
   if (meta.lat == null) return { ...out, photo_check: "time" };
   const loc = locationOf(it);
@@ -1811,24 +1819,24 @@ function reviewSheet(id, opts = {}){
     <form id="rvF" class="rv-form" novalidate>
       <!-- 2026-12-02: 다녀온 기억 순서(별점→좋았던 점→분위기→누구와→사진·글)로 두고, 미리 채워지는 나만 보는 정보(날짜·낸 금액·혜택)는 맨 아래에 모은다 -->
       <label>별점을 남겨 주세요 <span class="note">필수</span></label><div class="stars" id="rvStars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>`<button type="button" class="${n<=rating?"on":""}" data-rv="${n}" aria-label="${n}점">★</button>`).join("")}</div>
-      <label>어떤 점이 좋았나요? <span class="note">여러 개 골라도 돼요</span></label>
+      <label>어떤 점이 좋았나요? <span class="note">복수 선택 가능</span></label>
       ${REV_GOOD_GROUPS.map(gr => `<div class="rv-gt">${gr.t}</div><div class="sit-vote">${gr.items.map(x => chip(x, "rg")).join("")}</div>`).join("")}
       <label>분위기는 어땠나요? <span class="note">하나만</span></label>
       <div class="sit-vote">${REV_MOOD.map(x => `<button type="button" aria-pressed="${mood===x.k}" data-rm="${x.k}">${x.e} ${x.l}</button>`).join("")}</div>
-      <label>누구와 함께 갔나요? <span class="note">여러 개 골라도 돼요</span></label>
+      <label>누구와 함께 갔나요? <span class="note">복수 선택 가능</span></label>
       <div class="sit-vote">${REV_WITH.map(x => chip(x, "rw")).join("")}</div>
       <label for="rvP">사진 (선택)</label><input type="file" id="rvP" accept="image/*"><img id="rvPv" class="prev" alt="" ${ed?.photo_url?`src="${esc(ed.photo_url)}"`:"hidden"}>${ed?.photo_url?'<button type="button" class="linkbtn" id="rvPDel">사진 지우기</button>':""}
       <p class="vf-msg ${ed?.verify_level==="photo"?"ok":""}" id="rvPVf" ${ed?.verify_level==="photo"?"":"hidden"}>${ed?.verify_level==="photo"?PHOTO_MSG.match[1]:""}</p>
-      <label for="rvT">리뷰 (선택)</label><textarea id="rvT" maxlength="300" placeholder="대기 시간, 볼거리, 꿀팁을 자유롭게 남겨 주세요.">${esc(ed?.text || "")}</textarea>
+      <label for="rvT">리뷰 (선택)</label><textarea id="rvT" maxlength="300" >${esc(ed?.text || "")}</textarea>
       <label for="rvTk">티켓·예매 내역 사진 (선택) <span class="note">올리면 '방문 인증' 표시가 붙어요 · 다른 사람에게는 보이지 않아요</span></label>
       <input type="file" id="rvTk" accept="image/*">${ed?.verify_meta?.ticket_path?'<p class="vf-msg ok" id="rvTkOk">🎫 티켓을 올린 리뷰예요. 새로 고르면 바뀌어요.</p>':'<p class="vf-msg ok" id="rvTkOk" hidden></p>'}
-      <div class="rv-priv"><p class="rv-priv-h">🔒 나만 보는 정보 <span class="note">다른 사람에게는 보이지 않아요 · 미리 채워 뒀으니 다를 때만 고쳐 주세요</span></p>
+      <div class="rv-priv"><p class="rv-priv-h">🔒 나만 보는 정보</p>
       <label>언제 다녀왔나요?</label>
       <div class="row2"><input type="date" id="rvD" value="${day}" ${minDay?`min="${minDay}"`:""} max="${maxDay}" aria-label="방문 날짜"><input type="time" id="rvTm" value="${tm}" step="600" aria-label="방문 시간"></div>
       <label for="rvPaid">낸 금액 <span class="note">기록 탭 지출·절약에 쓰여요</span></label>
       <div class="paid-row"><input type="number" id="rvPaid" inputmode="numeric" min="0" max="1000000" step="100" value="${paid0}"><span>원</span></div>
-      <p class="note paid-note" id="rvPaidNote">${listPrice ? `정가 ${won(listPrice)}${paid0 < listPrice ? ` · 받을 수 있는 혜택가로 채워 뒀어요` : ""}. 다르게 냈다면 고쳐 주세요.` : "무료로 채워 뒀어요. 돈을 냈다면 고쳐 주세요."}</p>
-      <label>받은 혜택 <span class="note">칭호 계산에 쓰여요</span></label>
+      ${listPrice ? `<p class="note paid-note" id="rvPaidNote">정가 ${won(listPrice)}</p>` : ""}
+      <label>받은 혜택</label>
       <div class="sit-vote" id="rvBen">${REV_BEN.map(x => `<button type="button" aria-pressed="${ben===x.k}" data-rb="${x.k}">${x.l}</button>`).join("")}</div>
       </div>
       <div class="err" id="rvErr"></div>
@@ -1849,7 +1857,11 @@ function reviewSheet(id, opts = {}){
       photoVerify = photoCheck(it, meta);
       const [cls, msg] = PHOTO_MSG[photoVerify.photo_check]; const box = $("#rvPVf"); box.className = `vf-msg ${cls}`; box.textContent = msg; box.hidden = false;
       // 촬영 날짜·시각이 행사 기간 안이면 방문 일시도 그걸로 채운다
-      if (meta?.date && photoVerify.photo_check !== "mismatch" && (!minDay || meta.date >= minDay) && meta.date <= maxDay) { $("#rvD").value = meta.date; if (meta.time) $("#rvTm").value = meta.time; }
+      // 2026-12-04: 오래된 사진(상설 장소는 기간이 없어 몇 년 전 사진도 통과) 때문에 방문 날짜가 2021년으로 바뀌던 문제 → 최근 30일 사진만, 바꾸면 알림
+      if (meta?.date && photoVerify.photo_check !== "mismatch" && meta.date >= addFilterDays(REC_TODAY, -30) && (!minDay || meta.date >= minDay) && meta.date <= maxDay && meta.date !== $("#rvD").value) {
+        $("#rvD").value = meta.date; if (meta.time) $("#rvTm").value = meta.time;
+        box.textContent += ` 방문 날짜를 사진 찍은 날(${Number(meta.date.slice(5,7))}/${Number(meta.date.slice(8))})로 맞췄어요.`;
+      }
     } catch(_) { $("#rvErr").textContent = "사진을 읽지 못했어요. 다른 사진을 골라 주세요."; } };
   $("#rvTk").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { ticket = await shrinkPhoto(f); const ok = $("#rvTkOk"); ok.textContent = "🎫 티켓 사진을 골랐어요. 리뷰에 '방문 인증' 표시가 붙어요."; ok.hidden = false; } catch(_) { $("#rvErr").textContent = "티켓 사진을 읽지 못했어요. 다른 사진을 골라 주세요."; } };
   $("#rvF").addEventListener("submit", async ev => {
@@ -1904,14 +1916,16 @@ function detail(id,level){
   const dTag = dLeft == null || dLeft < 0 ? "" : dLeft === 0 ? "오늘 종료" : `종료 D-${dLeft}`;
   const benL = f.rule ? [f.rule.l] : [...new Set((e.ben || []).map(r => r.l))];
   const canPlan = !e.end || isAlwaysOpen(e) || e.end >= REC_TODAY;
-  const passed = planPassed(id); // 갈 날짜가 지났고 아직 리뷰 전이면 하단 버튼이 리뷰로 바뀐다
+  const passed = planPassed(id); // 갈 날짜가 지났고 아직 리뷰 전이면 하단 버튼이 '다녀왔어요 · 리뷰 쓰기'
+  // 2026-12-04: 하단 메인 버튼은 리뷰 쓰기(리뷰 = 기록). 일정 잡기는 사진 위 원형 아이콘으로. 아직 시작 전인 행사만 하단도 일정 잡기
+  const notStarted = !isAlwaysOpen(e) && Boolean(e.start) && e.start > REC_TODAY;
   sheet(`<div class="${tier(f.price)} dt">
     ${S.fromShare === id ? `<p class="rcv-pill">${esc(BRAND.share.receivedPlace)}</p>` : ""}
     <div class="hero dt-hero" ${e.photo?`style="--hb:url('${esc(e.photo)}')"`:""}>${e.photo?`<img src="${esc(e.photo)}" alt="${e.is_public_culture?"행사 이미지":"제보 사진"}">`:EMOJI[e.genre]}<span class="badge">${e.genre} · ${e.is_public_culture?esc(e.source):rep?e.src:"예시 데이터"}</span>
       <button class="dt-ic dt-x" id="dX" aria-label="닫기">${ico.x}</button>
-      <div class="dt-ics"><button class="dt-ic" id="dShare" aria-label="공유">${ico.share}</button><button class="dt-ic ${S.saved.has(id)?"on":""}" id="dSave" aria-label="${S.saved.has(id)?"찜함 · 묶음 고르기":"찜하기"}" aria-pressed="${S.saved.has(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></button></div>
+      <div class="dt-ics">${canPlan?`<button class="dt-ic dt-plan ${diary().plans[id]?"on":""}" id="dPlan" aria-label="${diary().plans[id]?`일정 ${diary().plans[id].slice(5).replace("-","/")} 방문 예정 · 바꾸기`:"일정 잡기"}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${diary().plans[id]?'<path d="m9 15 2 2 4-4"/>':'<path d="M12 13v4M10 15h4"/>'}</svg></button>`:""}<button class="dt-ic" id="dShare" aria-label="공유">${ico.share}</button><button class="dt-ic ${S.saved.has(id)?"on":""}" id="dSave" aria-label="${S.saved.has(id)?"찜함 · 묶음 고르기":"찜하기"}" aria-pressed="${S.saved.has(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></button></div>
     </div>
-    <div class="dt-meta">${esc(e.genre)}${dTag?` · <b class="${soon(e)?"hot":""}">${dTag}</b>`:""}</div>
+    <div class="dt-meta">${esc(e.genre)}${dTag?` · <b class="${soon(e)?"hot":""}">${dTag}</b>`:""}${diary().plans[id]?` · <b class="dt-planned">📅 ${diary().plans[id].slice(5).replace("-","/")} 방문 예정</b>`:""}</div>
     <div class="sh-h"><h2>${esc(e.name)}</h2></div>
     <div class="addr">${esc(e.place)} ·${topStars(e)}</div>
     ${f.rule?`<div class="benok">🎟️ 내 혜택 적용: <b>${esc(f.rule.l)}</b> · 정가 ${won(e.price)} → ${won(f.price)}</div>`:""}
@@ -1928,27 +1942,25 @@ function detail(id,level){
       ${e.is_public_culture?`<div class="rowi">${ico.doc}<div>${esc(e.source)}<small>출처</small></div></div>`:""}
     </div>
     ${benefitBlock(e)}
-    ${discountBlock(id)}
     ${partnerBlock(e)}
     ${reviewSection(e)}
     <div class="acts">
-      <button class="blk w" id="dNaver">네이버 지도에서 보기</button>
-      ${e.is_public_culture&&e.homepage_url?`<button class="out w" id="dHomepage">홈페이지에서 보기</button>`:""}
-      ${canPlan && !passed && e.reviewList?.length ? `<button class="out w" id="dVer">✍️ 다녀왔어요 · 리뷰 남기기</button>` : ""}
+      <div class="dt-links"><button class="out" id="dNaver">네이버 지도에서 보기</button>
+      ${e.is_public_culture&&e.homepage_url?`<button class="out" id="dHomepage">홈페이지에서 보기</button>`:""}</div>
     </div>
-    <button class="linkbtn" id="dReport">광고·허위 정보 신고</button>
+    <div class="dt-report"><button class="linkbtn" id="dReport">광고·허위 정보 신고</button></div>
     <div class="dt-bar"><div class="dt-price"><b>${f.rule?`<s style="font-size:13px;color:var(--muted);font-weight:500">${won(e.price)}</s> `:lowestSeat(e)?`<small style="font-size:11px;font-weight:700;opacity:.75;margin-right:3px">최저석</small>`:""}${priceText(e,f)}</b><small>${f.rule?`혜택가 · ${esc(f.rule.l)}`:isCultureDay()&&benL.some(l=>/문화가 있는 날|수요일/.test(l))?"오늘 수요일 혜택":"1인 기준"}</small></div>
-      ${passed?`<button class="blk dt-go" id="dVer2">다녀왔어요 · 리뷰 남기기</button>`:canPlan?`<button class="blk dt-go ${diary().plans[id]?"on":""}" id="dPlan">${diary().plans[id] ? "📅 "+diary().plans[id].slice(5).replace("-","/")+" 가요" : "일정 잡기"}</button>`:`<button class="blk dt-go" id="dVer2">리뷰 남기기</button>`}</div></div>`,{placeId:id,level});
+      ${notStarted && !passed?`<button class="blk dt-go ${diary().plans[id]?"on":""}" id="dPlanBar">${diary().plans[id] ? "📅 "+diary().plans[id].slice(5).replace("-","/")+" 방문 예정" : "📅 일정 잡기"}</button>`:`<button class="blk dt-go" id="dVer2">✍️ ${passed?"다녀왔어요 · ":""}리뷰 쓰기</button>`}</div></div>`,{placeId:id,level});
   $("#dVer2") && ($("#dVer2").onclick = () => reviewSheet(id));
   $("#dX").onclick = closeSheet;
   // 찜: 찜 안 한 곳이면 찜하고 컬렉션 고르기, 찜한 곳이면 컬렉션 고르기·찜 해제 (src/ui/collections.js, 2026-11-21)
   $("#dSave").onclick = ev => window.collections.onSaveButton(id, ev.currentTarget);
   $("#dNaver").onclick = () => openNaverMap(e.place||e.name);
   $("#dPlan") && ($("#dPlan").onclick = () => planSheet(id));
+  $("#dPlanBar") && ($("#dPlanBar").onclick = () => planSheet(id));
   if($("#dHomepage")) $("#dHomepage").onclick=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
   $("#dShare").onclick = () => shareLink({ title: e.name, text: BRAND.share.placeText ? `${BRAND.share.placeText} ${e.name}` : e.name, url: window.shareLinks.placeUrl(shareBase(), id) });
-  $("#dVer") && ($("#dVer").onclick = () => reviewSheet(id));
-  if ($("#dPlan")) guideLater([GUIDE.plan], 500);
+  guideLater([GUIDE.review, ...($("#dPlan") ? [GUIDE.plan] : [])].filter(g => document.querySelector(typeof g.target === "string" ? g.target : "body")), 500);
   $("#dReport").onclick = () => reportAbuse(id);
   if ($("#goProfile")) $("#goProfile").onclick = () => profileSheet(true);
 
@@ -2117,17 +2129,13 @@ function optSheet(kind){
     document.querySelectorAll("[data-op]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.op===S.maxPrice));
     render(); $("#oDone").textContent = cultureList().length + "곳 보기"; };
 }
-/* 목록 보기: 현재 지도 화면 기준 '이 지역' + 오늘 예약 가능한 할인 */
+/* 목록 보기: 현재 지도 화면 기준 '이 지역' (2026-12-04: '오늘 예약 가능한 할인'은 거지맵 시절 데모라 삭제) */
 function listSheet(clusterIds){
   const b = viewBounds();
   const wanted = clusterIds ? new Set(clusterIds) : null;
   const items = cultureList().filter(it => inView(it, b) && (!wanted || wanted.has(it.id))).map(it => ({it, dist:distM(it, b)})).sort((x,y) => x.dist - y.dist);
-  const dcs = discounts.filter(d => { const it = findAny(d.ref); return it && inView(it, b) && !it.hidden && !hideDemo(it); })
-    .sort((x,y) => ((y.left>0) - (x.left>0)) || ((x.price/x.orig) - (y.price/y.orig)));
   sheet(`<div class="sh-h"><h2>이 지역 문화생활 ${items.length}곳</h2><button class="x" id="lX" aria-label="닫기">${ico.x}</button></div>
     <p class="note">지금 보고 있는 지도 화면 기준 · 가까운 순 · 지도를 움직이면 바뀌어요</p>
-    ${dcs.length?`<div class="secline"><b>오늘 예약 가능한 할인</b><span>${dcs.filter(d=>d.left).length}건</span></div>${dcs.map(d => dcCard(d, distM(findAny(d.ref), b))).join("")}`:""}
-    <div class="secline"><b>주변 문화생활</b><span>${items.length}곳</span></div>
     ${items.map(({it,dist}) => `<button class="listitem ${tier(effP(it))} ${isDemoCulture(it)?"demo":""}" data-open="${it.id}"><span class="ph">${pinThumb(it)}</span><span style="min-width:0"><b>${esc(it.name)}</b><small>${it.genre} · ${period(it)} · ${fmtDist(dist)}${(() => { if (S.sit === "evening") { const et = window.hoursService.eveningText(hoursOn(it, REC_TODAY)); if (et) return ` · <span class="hrs grn">${et}</span>`; } const hb = hoursBadge(it); return hb ? ` · <span class="hrs ${hb.c}">${hb.t}</span>` : ""; })()}</small><br>${eff(it).rule?.t==="wday"?'<span class="tag grn">🎬 문화가 있는 날</span>':eff(it).rule?'<span class="tag grn">🎟️ 내 혜택가</span>':lowestSeat(it)?'<span class="tag">최저석</span>':""}${it.is_public_culture?`<span class="tag">${esc(it.source)}</span>`:it.reserve?'<span class="tag">예약</span>':'<span class="tag">바로 입장</span>'}${soon(it)?'<span class="tag red">곧 종료</span>':""}${it.src==="사용자 제보"?'<span class="tag grn">제보</span>':""}${isDemoCulture(it)?'<span class="tag">예시 데이터</span>':""}</span><span class="pr">${eff(it).rule?`<s class="note">${won(it.price)}</s><br>`:""}${priceText(it,eff(it))}</span></button>`).join("")
       || '<p class="note" style="padding:12px 0">이 화면엔 조건에 맞는 곳이 없어요. 지도를 축소하거나 필터를 풀어보세요.</p>'}`);
   $("#lX").onclick = closeSheet;
@@ -2167,15 +2175,16 @@ function refreshNotifications(){
   S.notis=[...map.values()].slice(0,30); if(window.dataService) window.dataService.saveNotifications(S.notis);
 }
 
-function notiSheet(){
+function notiSheet(opts = {}){ // opts.settingsOnly: 설정 탭에서 열면 받은 알림 없이 알림 설정만 (2026-12-04)
   const up = [...S.bells].map(id => events.find(e => e.id===id)).filter(e=>e&&!hideDemo(e)&&!isAlwaysOpen(e)&&e.end).map(e => {
     const [y,m,d] = ymd(e.end), dd = new Date(y,m-1,d-3), ds = `${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,"0")}-${String(dd.getDate()).padStart(2,"0")}`;
     return `<button class="noti" data-open="${e.id}"><i class="read"></i><span><b>예정 · ${e.reserve?"예약 오픈 + ":""}종료 3일 전</b><p>${esc(e.name)}</p><time>${ds<TODAY?"오늘 알림":md(ds)+" 오전 9시"}</time></span></button>`; }).join("");
   const chipsOf = (arr, set, key) => `<div class="opt" style="margin:6px 0 4px">${arr.map(v=>`<button aria-pressed="${set.has(v)}" data-${key}="${v}">${v}</button>`).join("")}</div>`;
-  sheet(`<div class="sh-h"><h2>문화 알림</h2><button class="x" id="nX" aria-label="닫기">${ico.x}</button></div>
-    <div class="sec"><h3>받은 알림</h3>${S.notis.map((n,i)=>hideDemoNoti(n)?"":`<button class="noti" data-noti="${i}"><i class="${n.read?"read":""}"></i><span><b>${esc(n.kind)}</b><p>${esc(n.text)}</p><time>${esc(n.time)}</time></span></button>`).join("")}</div>
-    <div class="sec"><h3>예정된 알림 <span>알림 켠 행사</span></h3>${up || '<p class="note">상세 화면에서 "알림 받기"를 누르면 여기에 쌓여요.</p>'}</div>
-    <div class="sec"><h3>알림 설정</h3>
+  const so = Boolean(opts.settingsOnly);
+  sheet(`<div class="sh-h"><h2>${so ? "문화 알림 설정" : "문화 알림"}</h2><button class="x" id="nX" aria-label="닫기">${ico.x}</button></div>
+    ${so ? "" : `<div class="sec"><h3>받은 알림</h3>${S.notis.map((n,i)=>hideDemoNoti(n)?"":`<button class="noti" data-noti="${i}"><i class="${n.read?"read":""}"></i><span><b>${esc(n.kind)}</b><p>${esc(n.text)}</p><time>${esc(n.time)}</time></span></button>`).join("")}</div>
+    <div class="sec"><h3>예정된 알림 <span>알림 켠 행사</span></h3>${up || '<p class="note">상세 화면에서 "알림 받기"를 누르면 여기에 쌓여요.</p>'}</div>`}
+    <div class="sec">${so ? "" : "<h3>알림 설정</h3>"}
       <div class="flab">관심 지역 <span class="note">아무 구도 고르지 않으면 서울 전체</span></div><div class="gu-chips">${chipsOf(SEOUL_GU,S.prefs.regions,"pr")}</div>
       <div class="flab">관심 장르</div>${chipsOf(GENRES,S.prefs.genres,"pg")}
       <label class="sw" for="pO"><span>관심 지역·장르의 선착순·사전예약이 열리면 알림</span><input type="checkbox" id="pO" ${S.prefs.open?"checked":""}></label>
@@ -2797,7 +2806,7 @@ function renderPage(){
       ${S.bookings.length?`<div class="card"><h3>오늘 예약 <span class="note">${S.bookings.length}건</span></h3>${S.bookings.map(k=>`<div class="task"><div><b>${esc(k.title)}</b><small>${esc(k.name)} · ${k.time} · ${k.q}개 · ${won(k.sum)}</small></div><b style="letter-spacing:.06em">${k.code}</b></div>`).join("")}</div>`:""}
       <div class="card"><h3>알림</h3><button class="out" id="goNoti" style="width:100%">문화 알림 설정 열기</button></div>
       <div class="card"><h3>이용 안내</h3><p class="note" style="margin:0 0 8px">처음 쓸 때 나오던 안내 말풍선을 다시 볼 수 있어요.</p><button class="out" id="guideReset" style="width:100%">이용 안내 다시 보기</button></div>
-      <div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·오늘 할인·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도가 안 뜰 때 키 없는 OpenStreetMap 지도로 바꿔요 · 새로고침하면 자동으로 꺼져요 (비상용)</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`;
+      <div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도가 안 뜰 때 키 없는 OpenStreetMap 지도로 바꿔요 · 새로고침하면 자동으로 꺼져요 (비상용)</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`;
   }
 }
 
@@ -3002,10 +3011,11 @@ function searchSheet(){
 /* 비교 통계는 여기서만 고치면 된다. 연간 수치를 12로 나눠 한 달 기준으로 보여준다. */
 const RECEIPT_STATS = {
   count: { // 국가데이터처 사회조사: 지난 1년 문화예술·스포츠 관람자의 1인 평균 관람횟수(영화·스포츠 포함)
-    // 서울권만 다루므로 서울시민 평균으로 비교(2025 서울 8.2회). 참고: 연령별 20대 8.6 · 30대 7.3 · 전국 7.1
-    source: "국가데이터처 사회조사(2025)", unit: "회",
+    // 2026-12-04: 근거를 확인할 수 있는 서울 수치로 교체 — 서울문화재단 '2024 서울시민 문화향유 실태조사' 연간 문화·예술 관람 7.2회
+    //   (지출 비교와 같은 조사. 참고: 국가데이터처 사회조사 2025 전국 관람자 평균 7.1회)
+    source: "서울문화재단 서울시민 문화향유 실태조사(2024)", unit: "회",
     bands: [],
-    all: {label:"서울시민", v:8.2, source:"국가데이터처 사회조사(2025)"}
+    all: {label:"서울시민", v:7.2, source:"서울문화재단 서울시민 문화향유 실태조사(2024)"}
   },
   spend: { // 서울문화재단 2024 서울시민 문화향유 실태조사(요약보고서 표 2-8): 오프라인 문화예술 지불 경험자 일반시민 연간 총비용 21.4만 원(동반인 관람비 포함, 교통·식비 제외). 연령별은 요약본에 없음
     source: "서울문화재단 서울시민 문화향유 실태조사(2024, 지불 경험자)", unit: "원",
@@ -3097,7 +3107,7 @@ function receiptHTML(month){
       <div class="rc-sum big"><span>아낀 금액</span><b>${saved.toLocaleString()}원</b></div>
       <div class="rc-cmp">${saved ? (movies >= 1 ? `문화가 있는 날 영화 <b>${Math.floor(movies)}편</b>을 볼 수 있는 돈이에요` : `문화가 있는 날 영화 한 편까지 ${won(RECEIPT_STATS.movie - saved)} 남았어요`) : "혜택가로 들어가면 할인받은 금액이 여기에 쌓여요"}</div>
       <div class="rc-rule"></div>
-      <p class="rc-foot">아낀 금액 = 일반 가격 − 내가 받을 수 있는 혜택가<br>비교: ${esc(pc.source)} ${pc.label} 연 ${pc.v}회(영화·스포츠 포함), ${esc(ps.source)} ${ps.label} 연 ${won(ps.v)}을 12개월로 나눈 값</p>
+      <p class="rc-foot">아낀 금액 = 정가 − 내가 낸 금액<br>비교: ${esc(pc.source)} ${pc.label} 연 ${pc.v}회, ${esc(ps.source)} ${ps.label} 연 ${won(ps.v)}을 12개월로 나눈 값</p>
     </div>`;
 }
 
@@ -3353,7 +3363,7 @@ function rewardSheet(id, date, opts = {}){
         : `<div class="rw-tt"><div class="rw-tt-h"><b>칭호</b><button class="linkbtn" id="rwDogam" style="padding:0;font-size:12px">도감 보기 ›</button></div>${titleSlotsHTML(4)}</div>`}
     </div></div>${unlockHTML}</div>
     <div class="rw-acts">
-      <button class="blk" id="rwPriv">${done ? "✓ 나만의 기록 고치기" : "🔒 나만의 기록 이어 쓰기"}<small>영감 · 인용구 · 팜플렛·사진</small></button>
+      <button class="blk" id="rwPriv">${done ? "✓ 나만의 기록 고치기" : "🔒 나만의 기록 이어 쓰기"}<small>영감 · 인상 깊었던 순간 · 팜플렛·사진</small></button>
       <button class="out" id="rwOmw">📸 오문완 카드 만들기</button>
       <button class="linkbtn" id="rwEnd">작성 끝내기</button>
     </div>`);
@@ -3380,14 +3390,38 @@ function rewardSheet(id, date, opts = {}){
   $("#ulRep").onclick = ev => { TA.setRep(u0.id); ev.currentTarget.textContent = "지금 대표 칭호예요"; toast(`대표 칭호를 '${u0.name}'(으)로 걸었어요.`); };
 }
 
+/* ---------- 연도·월 휠 선택 (2026-12-04) ----------
+   캘린더 앱의 날짜 선택처럼 위아래로 굴려 고른다. scroll-snap으로 칸에 맞춰 멈추고, 가운데 칸이 선택값 */
+function ymWheel(cur, onPick){
+  const [cy, cm] = cur.split("-").map(Number), maxYM = shiftYM(REC_TODAY.slice(0,7), 12), maxY = Number(maxYM.slice(0,4));
+  const years = []; for (let y = maxY - 4; y <= maxY; y++) years.push(y);
+  const col = (id, vals, v, unit) => `<div class="ymw-col" id="${id}" tabindex="0" role="listbox" aria-label="${unit === "년" ? "연도" : "월"}"><div class="ymw-pad"></div>${vals.map(x => `<div class="ymw-it ${x === v ? "on" : ""}" data-v="${x}" role="option" aria-selected="${x === v}">${x}${unit}</div>`).join("")}<div class="ymw-pad"></div></div>`;
+  sheet(`<div class="sh-h"><h2>연도·월 고르기</h2><button class="x" id="ymX" aria-label="닫기">${ico.x}</button></div>
+    <div class="ymw"><div class="ymw-band" aria-hidden="true"></div>${col("ymY", years, cy, "년")}${col("ymM", Array.from({length:12}, (_, i) => i + 1), cm, "월")}</div>
+    <div class="acts"><button class="out" id="ymC">취소</button><button class="blk" id="ymOk">확인</button></div>`);
+  const IH = 44, cols = [$("#ymY"), $("#ymM")];
+  const idxOf = c => Math.max(0, Math.min(c.querySelectorAll(".ymw-it").length - 1, Math.round(c.scrollTop / IH)));
+  const valOf = c => Number(c.querySelectorAll(".ymw-it")[idxOf(c)].dataset.v);
+  const mark = c => c.querySelectorAll(".ymw-it").forEach((el, i) => { const on = i === idxOf(c); el.classList.toggle("on", on); el.setAttribute("aria-selected", on); });
+  cols.forEach(c => {
+    const i = [...c.querySelectorAll(".ymw-it")].findIndex(el => el.classList.contains("on")); c.scrollTop = Math.max(0, i) * IH;
+    let t = 0; c.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => mark(c)); }, {passive:true});
+    c.querySelectorAll(".ymw-it").forEach((el, i) => el.onclick = () => c.scrollTo({top: i * IH, behavior: "smooth"}));
+    c.onkeydown = ev => { if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); c.scrollTo({top: (idxOf(c) + (ev.key === "ArrowDown" ? 1 : -1)) * IH, behavior: "smooth"}); } };
+  });
+  $("#ymX").onclick = $("#ymC").onclick = closeSheet;
+  $("#ymOk").onclick = () => { let v = `${valOf(cols[0])}-${String(valOf(cols[1])).padStart(2, "0")}`; if (v > maxYM) v = maxYM; closeSheet(); onPick(v); };
+}
+
 /* ---------- 비공개 리뷰 (나만 보기) ---------- */
 const PRIV_MAX_PHOTOS = 5;
 function privateSheet(date, id, opts = {}){
   const it = findAny(id), key = `${date}|${id}`, cur = diary().notes[key] || {};
-  let photos = [cur.photo, ...(cur.extras || [])].filter(Boolean);
+  // 2026-12-04: '달력 대표' 사진 고르기 삭제. 달력 사진(cur.photo)은 포스터·공개 리뷰 사진에서만 오고, 여기서 올린 사진은 모두 추가 사진(extras)
+  let photos = [...(cur.extras || [])].filter(Boolean);
   const back = opts.back || (() => { closeSheet(); renderPage(); });
   const drawPhotos = () => {
-    $("#pvPh").innerHTML = photos.map((p, i) => `<div class="pv-ph"><img src="${esc(dpSrc(p))}" alt="첨부 사진 ${i + 1}">${i === 0 ? '<span>달력 대표</span>' : ""}<button type="button" class="x" data-pvdel="${i}" aria-label="사진 ${i + 1} 지우기">${ico.x}</button></div>`).join("")
+    $("#pvPh").innerHTML = photos.map((p, i) => `<div class="pv-ph"><img src="${esc(dpSrc(p))}" alt="첨부 사진 ${i + 1}"><button type="button" class="x" data-pvdel="${i}" aria-label="사진 ${i + 1} 지우기">${ico.x}</button></div>`).join("")
       + (photos.length < PRIV_MAX_PHOTOS ? `<label class="pv-add" for="pvF"><b>＋</b><small>${photos.length}/${PRIV_MAX_PHOTOS}</small></label>` : "");
     document.querySelectorAll("[data-pvdel]").forEach(b => b.onclick = () => { photos.splice(+b.dataset.pvdel, 1); drawPhotos(); });
   };
@@ -3395,8 +3429,8 @@ function privateSheet(date, id, opts = {}){
     <p class="note">${esc(it?.name || "")} · ${date.slice(5).replace("-","월 ")}일 · 🔒 다른 사람에게 보이지 않아요. 쓰고 싶은 것만 채워도 돼요.</p>
     <form id="pvForm" class="rv-form" novalidate>
       <label for="pvM">나만의 영감</label><textarea id="pvM" maxlength="500" placeholder="보고 나서 떠오른 생각, 남기고 싶은 느낌">${esc(cur.memo || "")}</textarea>
-      <label for="pvQ">인용구 <span class="note">마음에 남은 문장·대사·작품 설명</span></label><input id="pvQ" maxlength="150" placeholder="예: “빛은 늘 틈으로 들어온다”" value="${esc(cur.quote || "")}">
-      <label>팜플렛·추가 사진 <span class="note">최대 ${PRIV_MAX_PHOTOS}장 · 첫 장이 달력에 보여요</span></label>
+      <label for="pvQ">인상 깊었던 순간 <span class="note">마음에 남은 장면·대사·문장</span></label><input id="pvQ" maxlength="150" placeholder="예: 마지막 방에서 빛이 바닥에 번지던 순간" value="${esc(cur.quote || "")}">
+      <label>팜플렛·추가 사진 <span class="note">최대 ${PRIV_MAX_PHOTOS}장</span></label>
       <div class="pv-phs" id="pvPh"></div><input id="pvF" type="file" accept="image/*" multiple hidden>
       <div class="err" id="pvErr"></div>
       <div class="acts"><button class="out" type="button" id="pvC">${opts.back ? "건너뛰기" : "취소"}</button><button class="blk" type="submit">저장</button></div>
@@ -3413,7 +3447,7 @@ function privateSheet(date, id, opts = {}){
   $("#pvForm").addEventListener("submit", ev => {
     ev.preventDefault();
     const memo = $("#pvM").value.trim(), quote = $("#pvQ").value.trim(), x = diary();
-    const n = {...(memo ? {memo} : {}), ...(quote ? {quote} : {}), ...(photos[0] ? {photo:photos[0]} : {}), ...(photos.length > 1 ? {extras:photos.slice(1)} : {})};
+    const n = {...(memo ? {memo} : {}), ...(quote ? {quote} : {}), ...(cur.photo ? {photo:cur.photo} : {}), ...(photos.length ? {extras:photos} : {})};
     if (!hasPrivate(n)) delete x.notes[key]; else x.notes[key] = n;
     if (saveDiary(x)) { toast("나만의 기록을 저장했어요."); back(); }
   });
@@ -3437,11 +3471,12 @@ const OMW_KEY = "culturemap-omw-v2";
 const OMW_ON_DEFAULT = {date:true, title:true, place:true, genre:true, rating:true, paid:false, saved:false, nth:true, badge:false, memo:false, logo:true};
 const OMW_DEFAULT = {pos:"tr", align:"left", dark:true, inkAuto:true, big:"nth", on:OMW_ON_DEFAULT}; // 2026-12-02: 돈은 기본으로 앞에 내지 않는다(아낀 돈·낸 돈은 직접 고를 때만) // inkAuto: 위젯 자리 사진 밝기로 글자색 자동
 // 2026-12-04: 돈 항목(낸 돈·아낀 돈)은 켤 수는 있되 목록 맨 뒤에 둔다
-const OMW_CHIPS = [["date","날짜"],["title","행사명"],["place","다녀온 곳"],["genre","장르"],["rating","별점"],["nth","이번 달 n번째"],["badge","대표 칭호"],["memo","한 줄 메모"],["logo","로고"],["paid","낸 돈"],["saved","아낀 돈"]];
-const OMW_BIG = [["nth","n번째"],["none","없음"],["paid","낸 돈"],["saved","아낀 돈"]];
+// 2026-12-04: 낸 돈·아낀 돈은 오문완 카드에서 제외(한 달 기록 공유에서는 선택 가능)
+const OMW_CHIPS = [["date","날짜"],["title","행사명"],["place","다녀온 곳"],["genre","장르"],["rating","별점"],["nth","이번 달 n번째"],["badge","대표 칭호"],["memo","한 줄 메모"],["logo","로고"]];
+const OMW_BIG = [["nth","n번째"],["none","없음"]];
 const OMW_POS = [["tl","왼쪽 위"],["tr","오른쪽 위"],["bl","왼쪽 아래"],["br","오른쪽 아래"]];
 function omwPrefs(){
-  try { const p = JSON.parse(localStorage.getItem(OMW_KEY)); if (p && p.on) { const {dark, ...rest} = p; const big = p.bigPicked || p.big !== "saved" ? p.big : "nth"; return {...OMW_DEFAULT, ...rest, big, inkAuto:true, on:{...OMW_ON_DEFAULT, ...p.on}, last:true}; } } catch(_) {}
+  try { const p = JSON.parse(localStorage.getItem(OMW_KEY)); if (p && p.on) { const {dark, ...rest} = p; const big = ["nth","none"].includes(p.big) ? p.big : "nth"; return {...OMW_DEFAULT, ...rest, big, inkAuto:true, on:{...OMW_ON_DEFAULT, ...p.on, paid:false, saved:false}, last:true}; } } catch(_) {}
   return {...OMW_DEFAULT, on:{...OMW_ON_DEFAULT}, last:false};
 }
 const DOW_KO = ["일","월","화","수","목","금","토"];
@@ -3452,7 +3487,7 @@ function omwData(id, date){
   const rows = receiptEntries(month), me = rows.find(r => r.id === id);
   const [y, m, d] = date.split("-").map(Number), n = noteOf(date, id);
   const gu = it ? eventGu(it) : null;
-  const memoSrc = (n.memo || rev?.text || "").split("\n")[0].trim();
+  const memoSrc = ""; // 2026-12-04: 리뷰 글을 가져오지 않고 카드 화면에서 직접 쓴다
   const badge = repTitleBadge(); // 칭호가 생기면 대표 칭호 이름
   return {
     it, date, rev, n,
@@ -3460,7 +3495,7 @@ function omwData(id, date){
     nth: Math.max(1, rows.findIndex(r => r.id === id) + 1),
     paid: me ? me.paid : 0, saved: me ? Math.max(0, me.price - me.paid) : 0,
     place: gu ? shortGuName(gu) : (it?.place || it?.PLACE || ""),
-    memo: memoSrc.length > 28 ? memoSrc.slice(0, 27) + "…" : memoSrc,
+    memo: memoSrc,
     badge: typeof badge === "string" ? badge.replace(/<[^>]+>/g, "").trim() : "",
   };
 }
@@ -3468,7 +3503,6 @@ function omwData(id, date){
 function omwAvail(D, k){
   if (k === "rating") return Boolean(D.rev?.rating);
   if (k === "place") return Boolean(D.place);
-  if (k === "memo") return Boolean(D.memo);
   if (k === "badge") return Boolean(D.badge);
   return true;
 }
@@ -3502,7 +3536,7 @@ async function drawOmw(c, D, P, src){
   const textBlock = (t, w, px, lh, alpha, max = 1) => { const f = font(w, px), lines = wrap(t, f, max);
     blocks.push({h: lines.length * px * lh * K, draw:(x, y) => { g.font = f; g.globalAlpha = alpha; lines.forEach((l, i) => g.fillText(l, x, y + i * px * lh * K + (px * lh * K - px * K) / 2)); g.globalAlpha = 1; }}); };
   if (on("date")) textBlock(D.dateText, 500, 8, 1.25, .8);
-  if (on("title")) textBlock(D.it.name, 700, 10, 1.3, 1, 3);
+  if (on("title")) textBlock(D.it.name, 700, 10, 1.3, 1, 4);
   const bigDefs = {saved:[fmt(D.saved), "원 아낌"], paid:[fmt(D.paid), "원 냄"], nth:[String(D.nth), "번째 문화생활"]};
   if (P.big !== "none" && bigDefs[P.big]) {
     const [num, unit] = bigDefs[P.big];
@@ -3514,7 +3548,7 @@ async function drawOmw(c, D, P, src){
       g.textAlign = right ? "right" : "left"; g.textBaseline = "top";
     }});
   }
-  const statDefs = [["place","다녀온 곳",D.place],["genre","장르",D.it.genre],["rating","별점",D.rev?.rating ? Number(D.rev.rating).toFixed(1) : ""],["paid","낸 돈",fmt(D.paid)],["saved","아낀 돈",fmt(D.saved)],["nth","이번 달",`${D.nth}번째`],["badge","칭호",D.badge]];
+  const statDefs = [["place","다녀온 곳",D.place],["genre","장르",D.it.genre],["rating","별점",D.rev?.rating ? Number(D.rev.rating).toFixed(1) : ""],["paid","낸 돈",fmt(D.paid)],["saved","아낀 돈",fmt(D.saved)],["nth","이번 달",`${D.nth}번째`]];
   const stats = statDefs.filter(s => on(s[0]) && s[0] !== P.big);
   if (stats.length) {
     const cw = (BW - 2 * GAP) / 3, rowH = (7 * 1.25 + 9.5 * 1.3) * K, rows = Math.ceil(stats.length / 3);
@@ -3524,7 +3558,8 @@ async function drawOmw(c, D, P, src){
         g.font = font(700, 9.5); let v = String(s[2]); while (v.length > 1 && g.measureText(v).width > cw) v = v.slice(0, -1); g.fillText(v === String(s[2]) ? v : v.slice(0, -1) + "…", tx, cy + 7 * 1.25 * K); });
     }});
   }
-  if (on("memo")) textBlock(`“${D.memo}”`, 500, 9, 1.4, 1, 2);
+  if (on("badge")) textBlock(`🏅 ${D.badge}`, 700, 8.5, 1.3, 1, 2); // 칭호 이름이 길어도 잘리지 않게 칸 대신 한 줄 폭 전체
+  if (on("memo") && D.memo) textBlock(`“${D.memo}”`, 500, 9, 1.4, 1, 2);
   if (on("logo")) blocks.push({h: 11 * K + K, draw:(x, y) => {
     g.font = font(700, 8); const tw = g.measureText(BRAND.appName).width, iw = 9 * K, total = iw + 3 * K + tw, sx = right ? x - total : x, yy = y + K;
     g.save(); g.translate(sx, yy); g.scale(iw / 24, 11 * K / 30); g.fillStyle = ink;
@@ -3575,7 +3610,8 @@ function omwSheet(id, date, opts = {}){
       <button class="om-ink" id="omInk"><span></span></button>
     </div>
     <div class="om-sec"><div class="om-lb">크게 보일 숫자</div><div class="om-grp big" role="group" aria-label="크게 보일 숫자" id="omBig"></div></div>
-    <div class="om-sec"><div class="om-lb2"><span>함께 넣을 항목 <small id="omWhich"></small></span><button type="button" id="omReset">기본값으로</button></div><div class="om-chips" id="omChips"></div></div>
+    <div class="om-sec"><div class="om-lb2"><span>함께 넣을 항목 <small id="omWhich"></small></span><button type="button" id="omReset">기본값으로</button></div><div class="om-chips" id="omChips"></div>
+      <div class="om-memo" id="omMemoRow" hidden><label for="omMemo" class="sr-only">한 줄 메모</label><input id="omMemo" maxlength="40" autocomplete="off" placeholder="카드에 넣을 한 줄을 적어 주세요"><small id="omMemoN">0/40</small></div></div>
     <div class="om-bot"><button class="om-save" id="omSave">기록에 저장</button><button class="om-share" id="omShare">스토리에 공유</button></div>
   </div>`);
   const cv = $("#omC"); let drawing = Promise.resolve(), dirty = false;
@@ -3592,10 +3628,13 @@ function omwSheet(id, date, opts = {}){
     document.querySelectorAll("[data-ompos]").forEach(b => b.onclick = () => { P.pos = b.dataset.ompos; change(); });
     document.querySelectorAll("[data-omal]").forEach(b => b.onclick = () => { P.align = b.dataset.omal; change(); });
     document.querySelectorAll("[data-ombig]").forEach(b => b.onclick = () => { P.big = b.dataset.ombig; change(); });
-    document.querySelectorAll("[data-omk]").forEach(b => b.onclick = () => { const k = b.dataset.omk; P.on = {...P.on, [k]: !P.on[k]}; change(); });
+    document.querySelectorAll("[data-omk]").forEach(b => b.onclick = () => { const k = b.dataset.omk; P.on = {...P.on, [k]: !P.on[k]}; change(); if (k === "memo" && P.on.memo) $("#omMemo").focus(); });
+    $("#omMemoRow").hidden = !P.on.memo;
     redraw();
   };
   const change = () => { dirty = true; draw(); };
+  let memoT = 0;
+  $("#omMemo").oninput = ev => { D.memo = ev.target.value.trim(); $("#omMemoN").textContent = `${ev.target.value.length}/40`; clearTimeout(memoT); memoT = setTimeout(() => { dirty = true; redraw(); }, 120); };
   $("#omInk").onclick = () => { P.dark = !P.dark; P.inkAuto = false; change(); }; // 직접 고르면 그 카드에서는 자동을 끈다
   $("#omReset").onclick = () => { Object.assign(P, {pos:OMW_DEFAULT.pos, align:OMW_DEFAULT.align, dark:OMW_DEFAULT.dark, inkAuto:true, big:OMW_DEFAULT.big, on:{...OMW_ON_DEFAULT}, last:false}); dirty = false; draw(); };
   $("#omBack").onclick = back;
@@ -3607,7 +3646,7 @@ function omwSheet(id, date, opts = {}){
   /* 만든 카드는 기록 탭에 보관(2026-12-01). 이 화면에서 처음 저장하면 새 카드, 고친 뒤 다시 저장하면 같은 카드를 덮어쓴다 */
   const cardKey = `${date}|${id}|${Date.now().toString(36)}`;
   let savedSig = null;
-  const sigNow = () => JSON.stringify([P.pos, P.align, P.dark, P.big, P.on, src]);
+  const sigNow = () => JSON.stringify([P.pos, P.align, P.dark, P.big, P.on, src, D.memo]);
   const saveCard = async (quiet) => {
     await drawing;
     if (savedSig === sigNow()) { if (!quiet) toast("이미 기록에 저장된 카드예요."); return true; }
@@ -3702,7 +3741,7 @@ function dayRecordHTML(date, x){
     <div class="dr-b priv"><div class="dr-l"><span>🔒 나만의 기록</span><button class="linkbtn" data-memo="${esc(x.id)}">${hasPrivate(n) ? "수정" : "쓰기"}</button></div>
       ${hasPrivate(n) ? `${n.memo ? `<p class="dr-memo">${esc(n.memo)}</p>` : ""}${n.quote ? `<blockquote>${esc(n.quote)}</blockquote>` : ""}
         ${photos.length ? `<div class="dr-phs">${photos.map(p => dpSrc(p)).filter(Boolean).map(p => `<img src="${esc(p)}" alt="첨부 사진">`).join("")}</div>` : ""}`
-      : '<p class="note">영감 · 인용구 · 팜플렛·사진을 남길 수 있어요.</p>'}</div>
+      : '<p class="note">영감 · 인상 깊었던 순간 · 팜플렛·사진을 남길 수 있어요.</p>'}</div>
     ${(() => { const cs = cardsOf(date, x.id); return cs.length ? `<div class="dr-b dr-cards"><div class="dr-l"><span>📸 내 오문완 카드 ${cs.length}장</span></div>
       <div class="dr-cl">${cs.map(([k, c], i) => { const u = dpSrc(c.photo); return `<button class="dr-card" data-omwview="${esc(k)}" aria-label="오문완 카드 ${i + 1} 크게 보기">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : "<i>📸</i>"}</button>`; }).join("")}</div></div>` : ""; })()}
     <button class="out sm dr-omw" data-omw="${esc(x.id)}">${cardsOf(date, x.id).length ? "＋ 오문완 카드 더 만들기" : "📸 오문완 카드 만들기"}</button>
@@ -3733,12 +3772,12 @@ function statsHTML(){
       ${years.map(yy => { const rs = rows.filter(r => r.date.startsWith(yy)); return `<button class="st-yr" data-recyr="${yy}"><b>${yy}년</b><span>${rs.length}곳 · 쓴 ${wonN(rs.reduce((a, r) => a + (r.paid || 0), 0))} · 아낀 ${wonN(rs.reduce((a, r) => a + Math.max(0, (r.price || 0) - (r.paid || 0)), 0))}</span></button>`; }).join("")}`;
   } else {
     money = `<div class="st-nums"><div><small>쓴 금액</small><b>${wonN(spent)}</b></div><div><small>아낀 금액</small><b class="g">${wonN(saved)}</b></div></div>
-      <button class="linkbtn st-rc" id="recReceipt">${Number(S.recMonth.slice(5))}월 영수증 보기 ›</button>`;
+      <button class="st-rc" id="recReceipt"><span aria-hidden="true">🧾</span>${Number(S.recMonth.slice(5))}월 영수증 보기<span aria-hidden="true">›</span></button>`;
   }
   return `<section class="st"><div class="st-top"><h2>${periodLabel()} 현황</h2>${seg}</div>
     <div class="card st-card"><h3>관람한 문화생활 <span class="st-big">${count}곳</span></h3>
       ${gList.length ? `<div class="st-g">${gList.map(([g, c]) => `<div class="st-gr"><span>${EMOJI[g] || "🎫"} ${g}</span><span class="st-gt"><i style="width:${c / gMax * 100}%;background:${genreCol(g)}"></i></span><b>${c}</b></div>`).join("")}</div>` : `<p class="note">${periodLabel()} 기록이 아직 없어요.</p>`}</div>
-    <div class="card st-card"><h3>지출·절약</h3>${money}<p class="note st-foot">아낀 금액 = 정가 − 리뷰에 적은 낸 금액</p></div></section>`;
+    <div class="card st-card"><h3>지출·절약</h3>${money}<p class="note st-foot">아낀 금액 = 정가 − 내가 낸 금액</p></div></section>`;
 }
 function guViewHTML(){
   const rows = periodRows().map(r => ({...r, rev: myReviewOn(r.id, r.date)})).filter(recPass);
@@ -3816,7 +3855,7 @@ function recordPage(pg){
   pg.querySelectorAll("[data-recm]").forEach(b => b.onclick = () => { S.recMonth = b.dataset.recm; S.recDay = null; re(); });
   $("#recToday") && ($("#recToday").onclick = () => { S.recMonth = REC_TODAY.slice(0,7); S.recDay = null; re(); });
   const ymIn = $("#recYmIn");
-  $("#recYm").onclick = () => { try { ymIn.showPicker(); } catch(_) { ymIn.classList.remove("sr-only"); ymIn.focus(); } };
+  $("#recYm").onclick = () => ymWheel(month, v => { S.recMonth = v; S.recDay = null; re(); }); // 2026-12-04: 캘린더 앱처럼 굴려서 고르기
   ymIn.onchange = () => { if (/^\d{4}-\d{2}$/.test(ymIn.value)) { S.recMonth = ymIn.value; S.recDay = null; re(); } };
   $("#recRate").onchange = ev => { S.recRate = ev.target.value; re(); };
   pg.querySelectorAll("[data-recg]").forEach(b => b.onclick = () => {
@@ -3932,7 +3971,7 @@ async function shareMonth(month, opt = {}){
   if (opt.saved) lines.push(["아낀 금액", `${R.saved.toLocaleString()}원`, true]);
   const bigIdx = opt.saved ? lines.length - 1 : 0; let ly = by + 70;
   lines.forEach((l, i) => { const big = i === bigIdx; if (big && i > 0) ly += 10; row(l[0], l[1], ly, big); ly += big ? 72 : 58; });
-  g.fillStyle = "#999"; g.font = font(500, 26); g.fillText(`서울시민 평균 한 달 ${R.avgCount.toFixed(1)}회 관람 (${R.pc.source})`, 72, H - 60);
+  // 2026-12-04: '서울시민 평균 한 달 n회' 줄은 공유 이미지에서 뺐다
   const name = `culturemap-${month}.jpg`, dataUrl = c.toDataURL("image/jpeg", 0.92);
   const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92));
   // 1) 휴대폰 공유 시트(인스타그램·카카오톡 등). 지원 안 하거나 실패하면 2)로
@@ -4127,7 +4166,7 @@ document.addEventListener("click", async ev => {
     case "resetDataBtn": if(window.dataService) window.dataService.resetDemo(); location.reload(); break;
     case "listBtn": listSheet(); break;
     case "notiBtn": notiSheet(); break;
-    case "goNoti": notiSheet(); break;
+    case "goNoti": notiSheet({settingsOnly:true}); break;
     case "guideReset": window.guide.reset(); S.tab = "map"; render(); setTimeout(mapGuide, 350); break;
     case "savedBtn": savedSheet(); break;
     case "zIn": { const r=rectOf(); zoomAt(r.width/2, r.height*0.45, 1.3); break; }
@@ -4172,9 +4211,12 @@ const GUIDE = {
     leave: reason => { if (!S.guideBenSheet) return; S.guideBenSheet = false; if (reason !== "done") closeSheet(); },
     visual: `<div class="gv-ben"><span class="gv-was">정가 6,000원</span><span class="gv-arr" aria-hidden="true">→</span><span class="gv-now">🎟️ 내 혜택가 <b>무료</b></span></div>`,
     text: "이 기본 정보만 한 번 넣어 두면, 받을 수 있는 할인가로 바꿔서 보여 줘요." },
-  plan:    { key: "plan",    target: "#dPlan", title: "찜과 일정",
+  review:  { key: "review",  target: "#dVer2", title: "리뷰가 곧 기록이에요",
+    visual: `<div class="gv-flow"><span><i>✍️</i>리뷰 쓰기</span><em aria-hidden="true">→</em><span><i>📅</i>기록 탭 달력</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
+    text: "다녀와서 리뷰를 쓰면 기록 탭에 자동으로 남아요." },
+  plan:    { key: "plan",    target: "#dPlan", title: "일정 잡기",
     visual: `<div class="gv-two"><div><span class="gv-ic gv-heart">♥</span><b>찜</b><small>일단 모아 두기</small></div><div><span class="gv-ic">📅</span><b>일정 잡기</b><small>날짜를 정하면 달력에</small></div></div>`,
-    text: "날짜가 지나면 다녀왔는지 물어봐요." },
+    text: "위 달력 버튼으로 갈 날짜를 정하면 기록 탭 달력에 표시돼요. 날짜가 지나면 다녀왔는지 물어봐요." },
   record:  { key: "record",  target: ".cal-g", title: "기록은 리뷰로 쌓여요",
     visual: `<div class="gv-flow"><span><i>✍️</i>리뷰</span><em aria-hidden="true">→</em><span><i>📅</i>달력 기록</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
     text: "날짜를 누르면 그날의 기록을 다시 볼 수 있어요." },
