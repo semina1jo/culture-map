@@ -188,6 +188,8 @@ span.demo{font-size:10.5px;color:var(--muted);margin-left:8px;font-weight:500;ve
 .rowi{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
 .rowi svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;margin-top:1px}
 .rowi small{display:block;color:var(--muted);font-size:12px}
+.entry-link{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 0;margin:-2px 0;font:inherit;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;transition:opacity .15s ease}
+.entry-link:active{opacity:.6}.rowi .entry-link svg{width:14px;height:14px;stroke:currentColor;margin:0;flex:none}
 .sec{margin-top:18px}
 .sec h3{margin:0 0 8px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sec h3 span{font-size:12px;font-weight:500;color:var(--muted)}
@@ -1971,7 +1973,7 @@ function detail(id,level){
     </div>
     <div class="rows">
       <div class="rowi">${ico.clock}<div>${(() => { const lab = window.hoursService && activeOn(e, REC_TODAY) ? window.hoursService.label(hoursOn(e, REC_TODAY)) : ""; const hb = hoursBadge(e); return lab ? `<b class="hrs ${hb?.c||""}">${esc(lab)}${hb && hb.t !== lab && !/휴관|운영 안 함/.test(lab) ? " · " + esc(hb.t) : ""}</b>` : ""; })()}<span class="hrs-raw">${esc(e.hours || "운영시간 정보 없음")}</span><small>운영 시간${hoursOf(e).ok || hoursOf(e).closed.length ? " · 문구에서 자동으로 읽은 오늘 기준" : ""}</small></div></div>
-      <div class="rowi">${ico.tk}<div>${esc(e.entry)}<small>입장 방법</small></div></div>
+      <div class="rowi">${ico.tk}<div>${/^https?:\/\//i.test(e.homepage_url||"") && /홈페이지/.test(e.entry||"") ? `<button type="button" class="entry-link" id="dEntryHp" aria-label="${esc(e.entry)} · 홈페이지 열기">${esc(e.entry)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : esc(e.entry)}<small>입장 방법</small></div></div>
       <div class="rowi">${ico.won}<div>${esc(e.is_public_culture ? (e.fee_text || (Number(e.price) === 0 ? "무료" : "요금 안내 없음")) : e.USE_FEE || e.price_label || won(e.price))}<small>${e.is_public_culture && !e.fee_text ? "이용 요금 · 원문에 요금 표기 없음" : "원문 이용 요금"}</small></div></div>
       <div class="rowi">${ico.user}<div>${esc(e.USE_TRGT || "누구나")}<small>이용 대상</small></div></div>
       <div class="rowi">${ico.pin}<div>${esc(e.place)}<div class="sb-near" id="dSubway" aria-live="polite"></div><small>위치</small></div></div>
@@ -1993,7 +1995,9 @@ function detail(id,level){
   $("#dSave").onclick = ev => window.collections.onSaveButton(id, ev.currentTarget);
   $("#dNaver").onclick = () => openNaverMap(e.place||e.name);
   $("#dPlan") && ($("#dPlan").onclick = () => planSheet(id));
-  if($("#dHomepage")) $("#dHomepage").onclick=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
+  const openHp=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
+  if($("#dHomepage")) $("#dHomepage").onclick=openHp;
+  if($("#dEntryHp")) $("#dEntryHp").onclick=openHp; // 2026-12-05: 입장 방법 '홈페이지에서 확인' 글씨도 홈페이지로 연결
   $("#dShare").onclick = () => shareLink({ title: e.name, text: BRAND.share.placeText ? `${BRAND.share.placeText} ${e.name}` : e.name, url: window.shareLinks.placeUrl(shareBase(), id) });
   guideLater([GUIDE.review, GUIDE.save, ...($("#dPlan") ? [GUIDE.plan] : [])].filter(g => document.querySelector(typeof g.target === "string" ? g.target : "body")), 500);
   $("#dReport").onclick = () => reportAbuse(id);
