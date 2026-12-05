@@ -42,7 +42,12 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .sheet:focus,.sheet:focus-visible{outline:none}
-.rv-gt{font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 0 2px}
+/* 2026-12-05: '좋았던 점' 3묶음이 한 덩어리로 보인다는 의견 → 묶음마다 옅은 테두리 카드 + 굵은 묶음 이름으로 구분 */
+.rv-grps{display:grid;gap:8px;margin:6px 0 4px}
+.rv-grp{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;background:var(--white)}
+.rv-gt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--ink);margin:0 0 8px}
+.rv-gt::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--accent);flex:none}
+.rv-form .rv-grp .sit-vote{margin:0}
 .my-rv{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.my-rv-t{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0}.my-rv-t b{display:block;font-size:14.5px}.my-rv-t small{color:var(--muted);font-size:12px}.my-rv-a{display:flex;gap:6px;flex:none}.blk.danger{background:var(--red);border-color:var(--red)}
 .rv-empty{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 0;color:var(--muted);font-size:12.5px}.rv-empty u{color:var(--ink2)}
 .rv-form label .note{font-weight:500;margin-left:4px;font-size:11.5px}.rv-form .sit-vote{margin:4px 0 2px}.row2{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
@@ -1855,7 +1860,7 @@ function reviewSheet(id, opts = {}){
       <!-- 2026-12-02: 다녀온 기억 순서(별점→좋았던 점→분위기→누구와→사진·글)로 두고, 미리 채워지는 나만 보는 정보(날짜·낸 금액·혜택)는 맨 아래에 모은다 -->
       <label>별점을 남겨 주세요 <span class="note">필수</span></label><div class="stars" id="rvStars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>`<button type="button" class="${n<=rating?"on":""}" data-rv="${n}" aria-label="${n}점">★</button>`).join("")}</div>
       <label>어떤 점이 좋았나요? <span class="note">복수 선택 가능</span></label>
-      ${REV_GOOD_GROUPS.map(gr => `<div class="rv-gt">${gr.t}</div><div class="sit-vote">${gr.items.map(x => chip(x, "rg")).join("")}</div>`).join("")}
+      <div class="rv-grps">${REV_GOOD_GROUPS.map(gr => `<div class="rv-grp" role="group" aria-label="${gr.t}"><div class="rv-gt">${gr.t}</div><div class="sit-vote">${gr.items.map(x => chip(x, "rg")).join("")}</div></div>`).join("")}</div>
       <label>분위기는 어땠나요? <span class="note">하나만</span></label>
       <div class="sit-vote">${REV_MOOD.map(x => `<button type="button" aria-pressed="${mood===x.k}" data-rm="${x.k}">${x.e} ${x.l}</button>`).join("")}</div>
       <label>누구와 함께 갔나요? <span class="note">복수 선택 가능</span></label>
