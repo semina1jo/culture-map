@@ -1,5 +1,6 @@
 /* ===== 이용 안내 말풍선 (2026-12-02) =====
    기능을 처음 만나는 순간에 한 번만, 그 기능 옆에 짧게 알려 준다(앞에 몰아서 보여 주는 튜토리얼이 아님).
+   - (2026-12-05) cta: {label, run} — '나중에' 옆에 행동 버튼을 단다. onDone(skipped)로 건너뛰었는지 알려 준다
    - guide.once(steps): 아직 안 본 단계만 차례로 보여 준다. 단계 = {key, target: 선택자|함수, text, title?}
    - 대상이 화면에 없으면 그 단계는 건너뛰고 '본 것'으로 치지 않는다(다음에 다시 기회)
    - 설정의 '이용 안내 다시 보기' → guide.reset()
@@ -82,7 +83,10 @@
       wrap.onclick = ev => {
         ev.stopPropagation();
         if (state.wait && state.wrap.querySelector(".gd-bub").style.visibility === "hidden") return; // 화면이 열리는 중
-        if (ev.target.closest(".gd-skip")) { leave(state, "skip"); state.steps.slice(state.i + 1).forEach(s => mark(s.key)); return close(state, true); }
+        if (ev.target.closest(".gd-skip")) { leave(state, "skip"); state.steps.slice(state.i + 1).forEach(s => mark(s.key)); state.skipped = true; return close(state, true); }
+        // (2026-12-05) 행동 버튼: 안내를 닫고 그 기능으로 바로 데려간다(예: 큐레이션 보러 가기)
+        const cta = state.steps[state.i] && state.steps[state.i].cta;
+        if (cta && ev.target.closest(".gd-cta")) { leave(state, "done"); state.steps.slice(state.i + 1).forEach(s => mark(s.key)); close(state, true); try { cta.run(); } catch (_) {} return; }
         const last = state.i + 1 >= state.steps.length;
         leave(state, last ? "done" : "next");
         state.i++;
@@ -109,7 +113,7 @@
     else {
       bub.innerHTML = `${floating ? "" : `<i class="gd-ar" style="left:${ax - 16}px"></i>`}
         ${step.title ? `<b>${esc(step.title)}</b>` : ""}${step.visual ? `<div class="gd-vis">${typeof step.visual === "function" ? step.visual() : step.visual}</div>` : ""}<p>${esc(step.text)}</p>
-        <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok">${last ? "알겠어요" : "다음"}</button></div></div>`;
+        <div class="gd-ft">${total > 1 ? `<span>${n} / ${total}</span>` : "<span></span>"}<div>${total > 1 && !last ? `<button class="gd-skip">건너뛰기</button>` : ""}<button class="gd-ok ${step.cta ? "gd-later" : ""}">${step.cta ? (step.ctaLater || "나중에") : last ? "알겠어요" : "다음"}</button>${step.cta ? `<button class="gd-cta">${esc(step.cta.label)}</button>` : ""}</div></div>`;
     }
     state.shown = step.key;
     // (2026-12-03) 위치는 말풍선 높이를 재서 정한다. 전에는 대상의 가운데만 보고 아래/위를 골라,
@@ -179,7 +183,7 @@
       setTimeout(() => w.remove(), reduceMo() ? 0 : 180);
     }
     active = null;
-    if (state.onDone) state.onDone();
+    if (state.onDone) state.onDone(Boolean(state.skipped));
   }
 
   const api = {

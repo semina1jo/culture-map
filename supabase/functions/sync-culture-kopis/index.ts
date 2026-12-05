@@ -38,6 +38,11 @@ function similar(a: string, b: string): boolean {
   let k = 0; A.forEach(x => { if (B.has(x)) k++; }); return k / Math.min(A.size, B.size) >= 0.6;
 }
 
+// 줄거리(sty)는 HTML·공백이 섞여 온다. 글자만 남기고 2,000자까지
+const clean = (s: string) => s.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
+// 출연·제작진: '홍길동, 김철수 등' → 끝의 '등'을 빼고 그대로(빈 값·' '은 null)
+const listText = (s: string) => { const t = s.replace(/\s*등\s*$/, "").trim(); return t && t !== "," ? t.slice(0, 300) : null; };
+
 let KEY = Deno.env.get("KOPIS_API_KEY") ?? "";
 async function get(path: string, params: Record<string, string> = {}): Promise<string> {
   const q = new URLSearchParams({ service: KEY, ...params });
@@ -91,9 +96,10 @@ Deno.serve(async (req) => {
     // 2) 이미 받은 것·건너뛸 것
     const freshCut = new Date(Date.now() - FRESH_DAYS * 86400e3).toISOString();
     const existing = new Map<string, string>();
+    const noDetails = new Set<string>(); // 2026-12-05: 작품 소개(details)를 아직 안 받은 공연은 새로 받는다
     for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from("culture_events").select("id,updated_at").eq("source", SOURCE).range(from, from + 999);
-      (data ?? []).forEach((r: { id: string; updated_at: string }) => existing.set(r.id, r.updated_at)); if (!data || data.length < 1000) break;
+      const { data } = await supabase.from("culture_events").select("id,updated_at,details").eq("source", SOURCE).range(from, from + 999);
+      (data ?? []).forEach((r: { id: string; updated_at: string; details: unknown }) => { existing.set(r.id, r.updated_at); if (!r.details) noDetails.add(r.id); }); if (!data || data.length < 1000) break;
     }
     const skipped = new Set<string>();
     for (let from = 0; ; from += 1000) {
@@ -112,6 +118,7 @@ Deno.serve(async (req) => {
 
     const todo = candidates.filter(c => {
       const u = existing.get(`kopis_${c.id}`);
+      if (noDetails.has(`kopis_${c.id}`)) return true;
       return o.dry || !((u && u > freshCut) || skipped.has(c.id));
     }).sort((a, b) => (existing.has(`kopis_${a.id}`) ? 1 : 0) - (existing.has(`kopis_${b.id}`) ? 1 : 0));
 
@@ -179,6 +186,17 @@ Deno.serve(async (req) => {
         benefit_rules: rules,
         place_addr: fac.addr || null,
         gu: fac.gu,
+        description: clean(unesc(tag(d, "sty"))) || null,
+        details: {
+          genre: unesc(tag(d, "genrenm")) || c.genre || null,
+          runtime: unesc(tag(d, "prfruntime")) || null,
+          age: unesc(tag(d, "prfage")) || null,
+          cast: listText(unesc(tag(d, "prfcast"))),
+          crew: listText(unesc(tag(d, "prfcrew"))),
+          producer: unesc(tag(d, "entrpsnm")) || null,
+          state: unesc(tag(d, "prfstate")) || null,
+          images: blocks(tag(d, "styurls"), "styurl").map(u => https(unesc(u))).filter(Boolean).slice(0, 4),
+        },
         updated_at: runStart,
       });
       if (price === 0) stats.free++; else if (price <= MAX_PRICE) stats.paid++;

@@ -18,6 +18,8 @@ const KIDS = /영유아|유아|어린이|아동|미취학|초등|키즈/;
 
 type Row = Record<string, string>;
 
+const clean = (s: string) => String(s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
+
 function todayKST(): string {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -161,6 +163,14 @@ Deno.serve(async (req) => {
         ticket_url: r.ORG_LINK || null,
         source: SOURCE,
         benefit_rules: rules,
+        // 2026-12-05: 행사 소개(프로그램·출연·기타) — 상세 화면 '작품 소개'에 쓰임
+        description: clean(r.PROGRAM || r.ETC_DESC || "") || null,
+        details: {
+          genre: r.CODENAME || null,
+          age: r.USE_TRGT || null,
+          cast: clean(r.PLAYER || "").slice(0, 300) || null,
+          etc: r.PROGRAM ? (clean(r.ETC_DESC || "").slice(0, 500) || null) : null,
+        },
         updated_at: runStart,
       });
     }

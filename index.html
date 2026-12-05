@@ -1184,7 +1184,8 @@ function runResume(){
   if (!r || isGuest() || !RESUME[r.kind] || !findAny(r.id)) return false;
   RESUME[r.kind](r.id); return true;
 }
-function loginPrompt(feature, back, resume){
+// back: 취소·닫기 때 돌아갈 화면, onLogin: 로그인 성공 뒤 할 일(없으면 back). 취소가 같은 함수를 다시 불러 창이 안 닫히던 문제 수정 (2026-12-05)
+function loginPrompt(feature, back, resume, onLogin){
   setResume(resume || null);
   sheet(`<div class="sh-h"><h2>로그인이 필요합니다</h2><button class="x" id="lpX" aria-label="닫기">${ico.x}</button></div>
     <p style="font-size:15px;line-height:1.55;margin:6px 0 0"><b>${esc(feature)}</b>${josa(feature,"은","는")} 로그인 후 사용할 수 있습니다.<br>로그인 화면으로 이동할까요?</p>
@@ -1192,9 +1193,10 @@ function loginPrompt(feature, back, resume){
     <div class="acts"><button class="out" id="lpC">취소</button><button class="blk" id="lpGo">로그인하기</button></div>`);
   const cancel = () => { setResume(null); back ? back() : closeSheet(); };
   $("#lpX").onclick = cancel; $("#lpC").onclick = cancel;
-  $("#lpGo").onclick = () => accountSheet("login", resume ? () => { if (!runResume()) back ? back() : closeSheet(); } : back);
+  const done = onLogin || back;
+  $("#lpGo").onclick = () => accountSheet("login", resume ? () => { if (!runResume()) done ? done() : closeSheet(); } : done);
 }
-function needLogin(feature, back, resume){ if(!isGuest()) return false; loginPrompt(feature, back, resume); return true; }
+function needLogin(feature, back, resume, onLogin){ if(!isGuest()) return false; loginPrompt(feature, back, resume, onLogin); return true; }
 /* ===== 필터 ===== */
 const activeOn = (e, d) => isAlwaysOpen(e) || e.start <= d && e.end >= d;
 const activeDuring = (e, start, end) => isAlwaysOpen(e) || e.start <= end && e.end >= start;
@@ -1317,11 +1319,14 @@ const REV_GOOD_GROUPS = [
   {t:"공간·분위기", items:[{k:"clean",e:"🧹",l:"시설이 깔끔해요"},{k:"photo",e:"📸",l:"사진이 잘 나와요(포토존)"},{k:"vibe",e:"🎶",l:"분위기가 감성적이에요(음악·조명)"},{k:"rest",e:"🛋️",l:"휴식 공간이 잘 되어 있어요"},{k:"indoor",e:"☔",l:"실내라 날씨 상관없어요"}]},
   {t:"접근성·편의", items:[{k:"access",e:"🚇",l:"대중교통으로 가기 편해요"},{k:"nowait",e:"🎟️",l:"대기 없이 봤어요"},{k:"quick",e:"⏱️",l:"잠깐 들러도 충분해요"}]}];
 const REV_MOOD = [{k:"quiet",e:"🤫",l:"조용해요"},{k:"lively",e:"🎉",l:"활기차요"}];
+/* 주차 (2026-12-05): 등록 신청서에서 고르거나, 리뷰에서 '주차는 어땠나요?'로 모은다 */
+const PARKING_L = {free:"무료 주차 가능", paid:"유료 주차 가능", nearby:"주변 공영주차장 이용", none:"주차 불가"};
+const REV_PARK = [{k:"park_ok",e:"🅿️",l:"주차할 수 있었어요"},{k:"park_no",e:"🚫",l:"주차가 어려웠어요"}];
 const REV_GOOD = REV_GOOD_GROUPS.flatMap(g => g.items);
 const REV_GOOD_LEGACY = [{k:"stay",e:"🕰️",l:"오래 머물기 좋아요"},{k:"value",e:"💸",l:"가격 대비 만족해요"}]; // 이전 리뷰 표시용
 /* 리뷰의 '받은 혜택' (2026-11-28, 칭호 '혜택 활용왕'·'구민의 특권'에 쓰임) */
 const REV_BEN = [{k:"",l:"없음(정가)"},{k:"culture_day",l:"문화가 있는 날"},{k:"gu",l:"구민 할인"},{k:"student",l:"학생 할인"},{k:"age",l:"청년·경로"},{k:"soldier",l:"장병 할인"},{k:"card",l:"카드·제휴"},{k:"other",l:"기타 할인"}];
-const REV_WITH_L = Object.fromEntries(REV_WITH.map(x => [x.k, x])), REV_GOOD_L = Object.fromEntries([...REV_GOOD, ...REV_MOOD, ...REV_GOOD_LEGACY].map(x => [x.k, x]));
+const REV_WITH_L = Object.fromEntries(REV_WITH.map(x => [x.k, x])), REV_GOOD_L = Object.fromEntries([...REV_GOOD, ...REV_MOOD, ...REV_PARK, ...REV_GOOD_LEGACY].map(x => [x.k, x]));
 const kstDate = iso => iso ? new Date(Date.parse(iso) + 9*3600e3).toISOString().slice(0,10) : "";
 const SIT_L = Object.fromEntries(SITUATIONS.map(x => [x.k, x]));
 const SIT_MIN_VOTERS = 3, SIT_YES_RATIO = 0.4; // 리뷰 3명 이상이면 40% 이상이 고른 항목만 인정
@@ -1631,6 +1636,8 @@ function renderMap(){
 const TAB_KEY = "culturemap-tab", MAIN_TABS = ["map","cur","record","dogam","me"];
 try { const t = sessionStorage.getItem(TAB_KEY); if (MAIN_TABS.includes(t)) S.tab = t; } catch (_) {}
 let mapKick = S.tab !== "map"; // 다른 탭에서 시작하면 지도가 숨은 채로 만들어지니, 처음 보일 때 한 번 크기·중심을 다시 맞춘다
+// 구글 지도 → 기본 지도 자동 전환(2026-12-05): 다른 탭에 있을 때 바뀌었으면 지도 탭이 보일 때 크기를 다시 잰다
+window.addEventListener("maps:provider", () => { if (S.tab !== "map") mapKick = true; else requestAnimationFrame(() => { try { applyView(); } catch (_) {} }); });
 function render(){
   try { sessionStorage.setItem(TAB_KEY, MAIN_TABS.includes(S.tab) ? S.tab : "me"); } catch (_) {}
   refreshNotifications();
@@ -1825,9 +1832,10 @@ function reviewSheet(id, opts = {}){
   const tm = ed && ed.visited_at ? new Date(Date.parse(ed.visited_at) + 9*3600e3).toISOString().slice(11,16) : `${String(k.getUTCHours()).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
   let rating = ed?.rating || 0, photo = undefined; // undefined = 사진 그대로, "" = 지움, dataURL = 새 사진
   let photoVerify = undefined, ticket = null; // 사진 방문 확인 결과, 티켓·예매 내역 사진(dataURL)
-  const moodKeys = REV_MOOD.map(x => x.k);
+  const moodKeys = REV_MOOD.map(x => x.k), parkKeys = REV_PARK.map(x => x.k);
   let mood = (ed?.highlights || []).find(k => moodKeys.includes(k)) || "";
-  const withSet = new Set(ed?.companions || []), goodSet = new Set((ed?.highlights || []).filter(k => !moodKeys.includes(k)));
+  let park = (ed?.highlights || []).find(k => parkKeys.includes(k)) || "";
+  const withSet = new Set(ed?.companions || []), goodSet = new Set((ed?.highlights || []).filter(k => !moodKeys.includes(k) && !parkKeys.includes(k)));
   const chip = (x, key) => `<button type="button" aria-pressed="${(key==="rw"?withSet:goodSet).has(x.k)}" data-${key}="${x.k}">${x.e} ${x.l}</button>`;
   // 낸 금액: 이미 확인한 값 → 받을 수 있는 혜택가 → 정가 순으로 미리 채운다
   const listPrice = it.price_min ?? it.price ?? 0;
@@ -1848,6 +1856,8 @@ function reviewSheet(id, opts = {}){
       <div class="sit-vote">${REV_MOOD.map(x => `<button type="button" aria-pressed="${mood===x.k}" data-rm="${x.k}">${x.e} ${x.l}</button>`).join("")}</div>
       <label>누구와 함께 갔나요? <span class="note">복수 선택 가능</span></label>
       <div class="sit-vote">${REV_WITH.map(x => chip(x, "rw")).join("")}</div>
+      <label>주차는 어땠나요? <span class="note">선택 · 차로 간 경우만</span></label>
+      <div class="sit-vote">${REV_PARK.map(x => `<button type="button" aria-pressed="${park===x.k}" data-rpk="${x.k}">${x.e} ${x.l}</button>`).join("")}</div>
       <label for="rvP">사진 (선택)</label><input type="file" id="rvP" accept="image/*"><img id="rvPv" class="prev" alt="" ${ed?.photo_url?`src="${esc(ed.photo_url)}"`:"hidden"}>${ed?.photo_url?'<button type="button" class="linkbtn" id="rvPDel">사진 지우기</button>':""}
       <p class="vf-msg ${ed?.verify_level==="photo"?"ok":""}" id="rvPVf" ${ed?.verify_level==="photo"?"":"hidden"}>${ed?.verify_level==="photo"?PHOTO_MSG.match[1]:""}</p>
       <label for="rvT">리뷰 (선택)</label><textarea id="rvT" maxlength="300" >${esc(ed?.text || "")}</textarea>
@@ -1871,6 +1881,7 @@ function reviewSheet(id, opts = {}){
   const toggle = (attr, set) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { const v = b.dataset[attr]; set.has(v) ? set.delete(v) : set.add(v); b.setAttribute("aria-pressed", set.has(v)); });
   toggle("rw", withSet); toggle("rg", goodSet);
   document.querySelectorAll("[data-rb]").forEach(b => b.onclick = () => { ben = b.dataset.rb; document.querySelectorAll("[data-rb]").forEach(x => x.setAttribute("aria-pressed", x.dataset.rb === ben)); });
+  document.querySelectorAll("[data-rpk]").forEach(b => b.onclick = () => { park = park === b.dataset.rpk ? "" : b.dataset.rpk; document.querySelectorAll("[data-rpk]").forEach(x => x.setAttribute("aria-pressed", x.dataset.rpk === park)); });
   document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { mood = mood === b.dataset.rm ? "" : b.dataset.rm; document.querySelectorAll("[data-rm]").forEach(x => x.setAttribute("aria-pressed", x.dataset.rm === mood)); });
   $("#rvPDel") && ($("#rvPDel").onclick = () => { photo = ""; photoVerify = { photo_check: "none" }; $("#rvPv").hidden = true; $("#rvPVf").hidden = true; $("#rvPDel").remove(); });
   $("#rvP").onchange = async ev => { const f = ev.target.files[0]; if (!f) return;
@@ -1900,7 +1911,7 @@ function reviewSheet(id, opts = {}){
     const ds=window.dataService;
     ev.submitter && (ev.submitter.disabled=true);
     const visited_at = new Date(`${date}T${time}:00+09:00`).toISOString();
-    const fields = {visited_at, companions:[...withSet], highlights:[...goodSet, ...(mood ? [mood] : [])], benefit_kind: ben || null, time_known: Boolean($("#rvTm").value)};
+    const fields = {visited_at, companions:[...withSet], highlights:[...goodSet, ...(mood ? [mood] : []), ...(park ? [park] : [])], benefit_kind: ben || null, time_known: Boolean($("#rvTm").value)};
     const verify = photoVerify ? { ...photoVerify } : undefined;
     const result = ed ? await ds.updateReview(ed.id, {...fields, rating, text:$("#rvT").value, photo, verify, ticket})
                       : await ds.addReview(id,$("#rvT").value,reviewType(it),rating,{...fields, photo: photo || "", verify, ticket});
@@ -1962,15 +1973,17 @@ function detail(id,level){
       <div class="rowi">${ico.won}<div>${esc(e.is_public_culture ? (e.fee_text || (Number(e.price) === 0 ? "무료" : "요금 안내 없음")) : e.USE_FEE || e.price_label || won(e.price))}<small>${e.is_public_culture && !e.fee_text ? "이용 요금 · 원문에 요금 표기 없음" : "원문 이용 요금"}</small></div></div>
       <div class="rowi">${ico.user}<div>${esc(e.USE_TRGT || "누구나")}<small>이용 대상</small></div></div>
       <div class="rowi">${ico.pin}<div>${esc(e.place)}<div class="sb-near" id="dSubway" aria-live="polite"></div><small>위치</small></div></div>
+      ${parkingRow(e)}
       ${e.is_public_culture?`<div class="rowi">${ico.doc}<div>${esc(e.source)}<small>출처</small></div></div>`:""}
     </div>
+    ${workBlock(e)}
     ${benefitBlock(e)}
     ${partnerBlock(e)}
-    ${reviewSection(e)}
-    <div class="acts">
+    <div class="acts dt-links-wrap">
       <div class="dt-links"><button class="out" id="dNaver">네이버 지도에서 보기</button>
       ${e.is_public_culture&&e.homepage_url?`<button class="out" id="dHomepage">홈페이지에서 보기</button>`:""}</div>
     </div>
+    ${reviewSection(e)}
     <div class="dt-report"><button class="linkbtn" id="dReport">광고·허위 정보 신고</button></div>
     <div class="dt-bar"><div class="dt-price"><b>${f.rule?`<s style="font-size:13px;color:var(--muted);font-weight:500">${won(e.price)}</s> `:lowestSeat(e)?`<small style="font-size:11px;font-weight:700;opacity:.75;margin-right:3px">최저석</small>`:""}${priceText(e,f)}</b><small>${f.rule?`혜택가 · ${esc(f.rule.l)}`:isCultureDay()&&benL.some(l=>/문화가 있는 날|수요일/.test(l))?"오늘 수요일 혜택":"1인 기준"}</small></div>
       <button class="blk dt-go" id="dVer2">✍️ ${passed?"다녀왔어요 · ":""}리뷰 쓰기</button></div></div>`,{placeId:id,level});
@@ -1987,6 +2000,7 @@ function detail(id,level){
   if ($("#goProfile")) $("#goProfile").onclick = () => profileSheet(true);
 
   if ($("#dTicket")) $("#dTicket").onclick = () => { if (/^https?:\/\//i.test(e.ticket_url)) window.open(e.ticket_url, "_blank", "noopener,noreferrer"); };
+  if ($("#dWorkMore")) $("#dWorkMore").onclick = ev => { const p = $("#dWorkDesc"), open = p.classList.toggle("clamp"); ev.currentTarget.textContent = open ? "더 보기" : "접기"; ev.currentTarget.setAttribute("aria-expanded", String(!open)); };
   fillNearStation(e);
 }
 
@@ -2035,6 +2049,33 @@ async function fillNearStation(e){
 }
 
 /* 등록 신청으로 올라온 정보: 주최·소개·예매 링크 */
+/* 주차 (2026-12-05): 등록 정보가 있으면 그것, 없으면 리뷰에서 고른 '주차할 수 있었어요/어려웠어요'를 센다. 둘 다 없으면 줄을 숨긴다 */
+function parkingRow(e){
+  const reg = e.parking && PARKING_L[e.parking];
+  const n = revStats(e.id).n, ok = n.park_ok || 0, no = n.park_no || 0;
+  if (!reg && !ok && !no) return "";
+  const rv = ok || no ? `리뷰 ${ok + no}명 중 ${ok >= no ? `${ok}명이 주차할 수 있었다고 했어요` : `${no}명이 주차가 어려웠다고 했어요`}` : "";
+  const main = reg || (ok >= no ? "주차 가능" : "주차 어려움");
+  return `<div class="rowi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg><div>${esc(main)}${reg && rv ? `<span class="row-sub">${esc(rv)}</span>` : ""}<small>주차 · ${reg ? "등록 정보" : esc(rv)}</small></div></div>`;
+}
+/* 작품·행사 소개 (2026-12-05): KOPIS 줄거리·출연·관람 시간, 서울시 프로그램·출연자. 정보가 없으면 숨긴다 */
+function workBlock(e){
+  if (e.is_partner) return ""; // 등록 정보는 partnerBlock에서 보여 준다
+  const d = e.details && typeof e.details === "object" ? e.details : {};
+  const kv = [["장르", d.genre && d.genre !== e.genre ? d.genre : ""], ["관람 시간", d.runtime], ["관람 연령", d.age && d.age !== e.USE_TRGT ? d.age : ""], ["출연", d.cast], ["제작진", d.crew], ["기획·제작", d.producer]]
+    .filter(([, v]) => v && String(v).trim());
+  const desc = String(e.description || "").trim(), etc = String(d.etc || "").trim();
+  const imgs = Array.isArray(d.images) ? d.images.filter(u => /^https:\/\//.test(u)) : [];
+  if (!kv.length && !desc && !etc && !imgs.length) return "";
+  const title = e.genre === "공연" ? "작품 소개" : "행사 소개";
+  const long = desc.length > 160;
+  return `<div class="sec work-sec"><h3>${title}</h3>
+    ${kv.length ? `<dl class="work-kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${desc ? `<p class="work-desc ${long ? "clamp" : ""}" id="dWorkDesc">${esc(desc)}</p>${long ? '<button class="linkbtn work-more" id="dWorkMore" aria-expanded="false">더 보기</button>' : ""}` : ""}
+    ${etc ? `<p class="work-etc">${esc(etc)}</p>` : ""}
+    ${imgs.length ? `<div class="work-imgs" data-dragscroll>${imgs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="${title} 이미지" loading="lazy"></a>`).join("")}</div>` : ""}
+  </div>`;
+}
 function partnerBlock(e){
   if (!e.is_partner) return "";
   return `<div class="sec partner-sec"><h3>등록 정보 <span>관리자가 확인한 정보예요</span></h3>
@@ -2092,7 +2133,7 @@ function backToDetail(id){ return detail(id); }
 // 지도 정보 신고: 서버에 저장되고, 관리자 페이지 '신고' 탭에서 처리한다
 const REPORT_REASONS = ["광고·홍보성 정보","가격·정보가 달라요","이미 끝났거나 문을 닫았어요","부적절한 내용"];
 function reportAbuse(id){
-  if (needLogin("정보 신고", () => detail(id))) return;
+  if (needLogin("정보 신고", () => detail(id), null, () => reportAbuse(id))) return;
   const it = findAny(id); if (!it) return;
   const mine = window.dataService.getMyCultureReports().find(r => r.event_key === id);
   if (mine && mine.status === "접수") { toast("이미 신고한 정보예요. 관리자가 확인 중이에요."); return; }
@@ -2279,7 +2320,7 @@ async function geocodeAddress(q){
 }
 
 function partnerEntry(){
-  if (needLogin("장소 등록 신청", partnerEntry)) return;
+  if (needLogin("장소 등록 신청", null, null, partnerSheet)) return;
   partnerSheet();
 }
 // opts.edit: 고칠 신청, opts.admin: 관리자가 고치는 경우(상태는 그대로)
@@ -2311,6 +2352,7 @@ function partnerSheet(opts = {}){
         <div id="pBen" class="ben-rows"></div>
         <button type="button" class="linkbtn add-ben" id="pBenAdd">＋ 할인 대상 추가</button>
         <label for="pBN">기타 혜택</label><input id="pBN" maxlength="120" placeholder="예: 문화가 있는 날 50% 할인, 조기 예매 할인">
+        <label for="pPark">주차 <span class="note">상세 화면에 표시돼요</span></label><select id="pPark"><option value="">모름·적지 않음</option>${Object.entries(PARKING_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select>
         <label for="pDesc">짧은 소개 <span class="note">500자 이내</span></label><textarea id="pDesc" maxlength="500" style="min-height:76px"></textarea>
         <div class="two"><div><label for="pTU">예매 링크<b class="req" aria-hidden="true">*</b></label><input id="pTU" type="url" placeholder="https://" aria-describedby="pLinkHint"></div>
         <div><label for="pHU">공식 안내 페이지<b class="req" aria-hidden="true">*</b></label><input id="pHU" type="url" placeholder="https://" aria-describedby="pLinkHint"></div></div>
@@ -2393,7 +2435,7 @@ function partnerSheet(opts = {}){
     const set = (id, val) => { $(id).value = val ?? ""; };
     set("#pT", ed.title); set("#pOrg", ed.org_name); $("#pG").value = ed.category; set("#pTime", ed.event_time);
     if (ed.kind === "행사") { set("#pS", ed.start_date); set("#pE", ed.end_date); }
-    set("#pP", ed.price); set("#pFee", ed.fee_text); set("#pBN", ed.benefit_note); set("#pDesc", ed.description); set("#pTU", ed.ticket_url); set("#pHU", ed.homepage_url);
+    set("#pP", ed.price); set("#pFee", ed.fee_text); set("#pBN", ed.benefit_note); set("#pDesc", ed.description); $("#pPark").value = ed.parking || ""; set("#pTU", ed.ticket_url); set("#pHU", ed.homepage_url);
     (ed.benefit_rules || []).forEach(rule => { const t = targets.find(k => VENUE_TARGET[k].t === rule.t && String(VENUE_TARGET[k].v) === String(rule.v)); if (!t) return; addBen(); const row = $("#pBen").lastElementChild; row.querySelector("select").value = t; row.querySelector("input").value = rule.p; });
     set("#pPl", ed.place); set("#pAd", ed.place_addr);
     loc = { lat: ed.lat, lng: ed.lng }; if (marker) { marker.setPosition(loc); mini.setCenter(loc); mini.setZoom(17); }
@@ -2424,7 +2466,7 @@ function partnerSheet(opts = {}){
     $("#pErr").textContent = "";
     const row = { is_demo: demoFilled, contact_email: acc.email || null, org_name: v("#pOrg") || null, kind, title: v("#pT"), category: $("#pG").value, place: v("#pPl"), place_addr: v("#pAd"), lat: loc.lat, lng: loc.lng,
       start_date: st, end_date: en, event_time: v("#pTime") || null, price, fee_text: v("#pFee") || null, benefit_rules: rules, benefit_note: v("#pBN") || null,
-      ticket_url: v("#pTU") || null, homepage_url: v("#pHU") || null, description: v("#pDesc") || null };
+      ticket_url: v("#pTU") || null, homepage_url: v("#pHU") || null, description: v("#pDesc") || null, parking: $("#pPark").value || null };
     $("#pSubmit").disabled = true; $("#pSubmit").textContent = "보내는 중…";
     if (ed) {
       delete row.is_demo; delete row.contact_email;
@@ -2716,7 +2758,7 @@ function adminChecks(r){
   return { proof, info };
 }
 // 승인 후 신청자가 고친 항목: 칸 이름 → 사람이 읽는 이름
-const EDIT_FIELD = { title:"이름", category:"분야", kind:"행사·상설", org_name:"주최·운영", place:"장소 이름", place_addr:"주소", lat:"위치", lng:"위치", start_date:"시작일", end_date:"종료일", event_time:"운영 시간", price:"가격", fee_text:"요금 안내", benefit_rules:"할인 대상", benefit_note:"기타 혜택", ticket_url:"예매 링크", homepage_url:"안내 페이지", description:"소개", image_url:"대표 이미지" };
+const EDIT_FIELD = { parking:"주차", title:"이름", category:"분야", kind:"행사·상설", org_name:"주최·운영", place:"장소 이름", place_addr:"주소", lat:"위치", lng:"위치", start_date:"시작일", end_date:"종료일", event_time:"운영 시간", price:"가격", fee_text:"요금 안내", benefit_rules:"할인 대상", benefit_note:"기타 혜택", ticket_url:"예매 링크", homepage_url:"안내 페이지", description:"소개", image_url:"대표 이미지" };
 async function renderSubmissionEdits(id){
   const box = $("#adEdits"); if (!box) return;
   const res = await window.dataService.listSubmissionEdits(id);
@@ -2746,6 +2788,7 @@ function adminDetail(id){
       ${benefits||r.benefit_note?`<div class="rowi">${ico.tk}<div>${benefits}${benefits&&r.benefit_note?" / ":""}${esc(r.benefit_note||"")}<small>할인·혜택</small></div></div>`:""}
       <div class="rowi">${ico.pin}<div>${esc(r.place)}<small>${esc(r.place_addr||"")}</small></div></div>
       ${r.description?`<div class="rowi">${ico.doc}<div>${esc(r.description)}<small>소개</small></div></div>`:""}
+      ${r.parking?`<div class="rowi">${ico.pin}<div>${esc(PARKING_L[r.parking]||r.parking)}<small>주차</small></div></div>`:""}
     </div>
     <div class="sec"><h3>신청 정보</h3>
       <div class="kv"><span>신청 계정</span><b>${esc(r.contact_email||"알 수 없음")}</b>${r.org_name?`<span>주최·운영</span><b>${esc(r.org_name)}</b>`:""}${r.ticket_url?`<span>예매 링크</span><b>${esc(r.ticket_url)}</b>`:""}${r.homepage_url?`<span>안내 페이지</span><b>${esc(r.homepage_url)}</b>`:""}</div>
@@ -2828,7 +2871,7 @@ function renderPage(){
       ${S.bookings.length?`<div class="card"><h3>오늘 예약 <span class="note">${S.bookings.length}건</span></h3>${S.bookings.map(k=>`<div class="task"><div><b>${esc(k.title)}</b><small>${esc(k.name)} · ${k.time} · ${k.q}개 · ${won(k.sum)}</small></div><b style="letter-spacing:.06em">${k.code}</b></div>`).join("")}</div>`:""}
       <div class="card"><h3>알림</h3><button class="out" id="goNoti" style="width:100%">문화 알림 설정 열기</button></div>
       <div class="card"><h3>이용 안내</h3><p class="note" style="margin:0 0 8px">처음 쓸 때 나오던 안내 말풍선을 다시 볼 수 있어요.</p><button class="out" id="guideReset" style="width:100%">이용 안내 다시 보기</button></div>
-      <div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도가 안 뜰 때 키 없는 OpenStreetMap 지도로 바꿔요 · 새로고침하면 자동으로 꺼져요 (비상용)</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`;
+      <div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도를 못 불러오면 자동으로 바뀌어요 · 직접 켜서 미리 바꿀 수도 있어요 · 새로고침하면 다시 구글 지도부터 시도해요</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`;
   }
 }
 
@@ -4259,11 +4302,18 @@ const GUIDE = {
       <li class="gv-dots"><span><i class="t-free"></i><i class="t-low"></i><i class="t-mid"></i></span><b>작은 점</b><small>상설 전시관·무료 공간</small></li></ul>`,
     text: "지도를 줄이면 핀이 작은 점으로 바뀌어요. 색 규칙은 똑같아요." },
   // 실제 '내 혜택 정보' 입력 창을 열어 놓고 그 위에서 안내한다. 끝까지 보면 창을 그대로 둬서 바로 입력할 수 있게, 건너뛰면 닫는다
-  benefit: { key: "benefit", target: "#prBasic", title: "내 혜택 적용",
+  benefit: { key: "benefit", target: "#prBasic", title: "내 혜택 정보로 할인가 보기",
     enter: () => { if (!$("#scrim").hidden) return 0; profileSheet(); S.guideBenSheet = true; return 420; },
     leave: reason => { if (!S.guideBenSheet) return; S.guideBenSheet = false; if (reason !== "done") closeSheet(); },
-    visual: `<div class="gv-ben"><span class="gv-was">정가 6,000원</span><span class="gv-arr" aria-hidden="true">→</span><span class="gv-now">🎟️ 내 혜택가 <b>무료</b></span></div>`,
-    text: "이 기본 정보만 한 번 넣어 두면, 받을 수 있는 할인가로 바꿔서 보여 줘요." },
+    // 2026-12-05: '무엇을 넣으면 → 무엇이 바뀌는지'를 순서대로 보여 주고, 예시를 실제 할인 이름으로 (설명이 부족하다는 피드백)
+    visual: `<div class="gv-flow gv-ben-flow"><span><i>📝</i>나이·사는 구<br>학생 여부 입력</span><em aria-hidden="true">→</em><span><i>🔍</i>받을 수 있는<br>할인 찾기</span><em aria-hidden="true">→</em><span><i>🎟️</i>할인가로<br>바꿔 보여 주기</span></div>
+      <div class="gv-ben"><span class="gv-was">정가 6,000원</span><span class="gv-arr" aria-hidden="true">→</span><span class="gv-now">청년 할인 <b>무료</b></span></div>`,
+    text: "청년·구민·학생 할인처럼 조건만 맞으면 받는 할인이 생각보다 많아요. 아래 기본 정보를 한 번만 넣어 두면, 지도와 상세 화면의 가격이 내가 실제로 낼 가격으로 바뀌어요. 할인 판단에만 쓰이고 언제든 지울 수 있어요." },
+  // 지도 안내가 끝난 뒤(혜택 입력 창이 닫히면) 아래 메뉴의 큐레이션을 한 번 짚어 준다 (2026-12-05)
+  curation: { key: "curation", target: '.nav [data-tab="cur"]', title: "어디 갈지 막막하다면",
+    visual: `<div class="gv-flow"><span><i>☔</i>비 오는 날</span><span><i>💑</i>데이트</span><span><i>⏳</i>이번 주 마감</span></div>`,
+    text: "큐레이션에서 상황·동행·마감 임박별로 골라 둔 곳을 볼 수 있어요.",
+    cta: { label: "큐레이션 보러 가기", run: () => { const b = document.querySelector('.nav [data-tab="cur"]'); if (b) b.click(); } } },
   review:  { key: "review",  target: "#dVer2", title: "리뷰가 곧 기록이에요",
     visual: `<div class="gv-flow"><span><i>✍️</i>리뷰 쓰기</span><em aria-hidden="true">→</em><span><i>📅</i>기록 탭 달력</span><em aria-hidden="true">→</em><span><i>🏅</i>통계·칭호</span></div>`,
     text: "다녀와서 리뷰를 쓰면 기록 탭에 자동으로 남아요." },
@@ -4288,7 +4338,14 @@ const guideLater = (steps, ms = 450) => setTimeout(() => { if (window.guide) win
 function mapGuide(){
   if (S.tab !== "map" || !$("#scrim").hidden || (window.guide && window.guide.active)) return;
   S.noticeShown = true; // 지도 사용법 안내 메시지 대신
-  window.guide.once([GUIDE.price, GUIDE.pins, GUIDE.benefit]);
+  const shown = window.guide.once([GUIDE.price, GUIDE.pins, GUIDE.benefit], skipped => { if (!skipped) curationGuideWhenFree(); });
+  if (!shown && window.guide.seen("price")) curationGuideWhenFree(); // 지도 안내를 예전에 다 본 사람도 한 번은 큐레이션을 알려 준다
+}
+// 혜택 입력 창을 그대로 두고 끝낸 경우가 많아, 창이 닫히고 지도로 돌아왔을 때 큐레이션 안내를 띄운다(최대 3분 기다림)
+function curationGuideWhenFree(tries = 0){
+  if (!window.guide || window.guide.seen("curation") || tries > 360) return;
+  if (S.tab === "map" && $("#scrim").hidden && !window.guide.active) return guideLater([GUIDE.curation], 600);
+  setTimeout(() => curationGuideWhenFree(tries + 1), 500);
 }
 
 /* ===== 앱 안 브라우저(카카오톡 등)의 구글 로그인 (2026-12-02) =====

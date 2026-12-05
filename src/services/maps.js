@@ -26,9 +26,14 @@
   }
   function fail(message) {
     clearTimeout(timer);
-    // (2026-12-03) 자동 전환은 하지 않는다. 구글 지도가 안 되면 알리고, 발표자가 설정 › 시연 기능 › '기본 지도로 보기'를 직접 켠다
     if (message) console.warn("[지도]", message);
-    setStatus(provider === "google" ? "지도를 불러오지 못했어요 · 설정 › 시연 기능에서 '기본 지도로 보기'를 켜 주세요" : message);
+    // (2026-12-05) 구글 지도를 못 불러오면(키 없음·한도 초과·인증 실패·응답 지연) 기본 지도로 자동 전환한다
+    // (12-03의 '직접 켜기' 방식에서 바꿈. 설정 › 시연 기능 스위치와 ?map=lite 는 그대로 쓸 수 있음)
+    if (provider === "google" || provider === null) {
+      startLite(message || "구글 지도 오류").then(() => { if (provider === "lite") setStatus("구글 지도를 불러오지 못해 기본 지도로 보여드려요", 4000); });
+      return;
+    }
+    setStatus(message);
     resolveReady(null);
   }
 

@@ -401,6 +401,7 @@ p,small,.note,.addr,.rowi small,.cu-h small,.benok,.vf-msg,.status{text-wrap:pre
 .gd-ft button{border:0;border-radius:999px;padding:8px 14px;min-height:36px;font-size:13.5px;font-weight:600;font-family:inherit;outline:none;-webkit-appearance:none;appearance:none}
 .gd-ft button:focus,.gd-ft button:focus-visible{outline:none}
 .gd-ok{background:var(--accent);color:#fff}.gd-skip{background:transparent;color:var(--ink2)}
+.gd-ok.gd-later{background:transparent;color:var(--ink2)}.gd-cta{background:var(--accent);color:#fff}
 @media (prefers-reduced-motion:no-preference){
   /* 덮개와 테두리는 다음 대상까지 미끄러지듯(위치는 transform으로만) */
   .gd-ring{transition:opacity 160ms var(--ease-std)}
@@ -564,3 +565,25 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
 .gmap.lite .leaflet-container{font-family:inherit;background:var(--map-land)}
 /* OSM 기본 색이 진해서 핀이 묻히지 않게 바탕만 살짝 옅게 */
 .gmap.lite .leaflet-tile-pane{filter:saturate(.55) brightness(1.04) contrast(.92)}
+
+/* ===== 상세 정보 줄 위계 정리 (2026-12-05) =====
+   전: 값(보통 굵기)이 위, 항목 이름(작은 회색)이 아래라 무엇이 제목이고 무엇이 내용인지 헷갈렸음
+   후: 항목 이름(작은 회색) → 내용(굵게) → 보충 설명(보통) 순. 정보 타일(기간·혜택)과 같은 읽는 순서 */
+.rowi>div{display:flex;flex-direction:column;gap:2px;font-weight:600;color:var(--ink);line-height:1.45;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.rowi>div>small{order:-1;font-weight:500;font-size:12px;color:var(--muted);margin-bottom:1px}
+.rowi>div>b.hrs{font-weight:700}
+.rowi>div>.hrs-raw,.rowi>div>.row-sub{font-weight:400;color:var(--ink2);font-size:13px}
+.rowi>div>.sb-near{font-weight:500}
+/* 작품·행사 소개 */
+.work-sec .work-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:2px 0 10px;font-size:14px}
+.work-kv dt{color:var(--muted);font-size:12.5px;font-weight:500;padding-top:1px;white-space:nowrap}
+.work-kv dd{margin:0;font-weight:600;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.work-desc{margin:0;font-size:14px;line-height:1.65;color:var(--ink);white-space:pre-line;word-break:keep-all}
+.work-desc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.work-more{margin-top:4px;font-size:13px}
+.work-etc{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--ink2);white-space:pre-line}
+.work-imgs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.work-imgs::-webkit-scrollbar{display:none}
+.work-imgs img{height:150px;width:auto;max-width:220px;object-fit:cover;border-radius:12px;background:var(--chip);display:block}
+.dt-links-wrap{margin-top:6px}
+.gv-ben-flow{margin-bottom:10px}.gv-ben-flow span{font-size:11.5px;line-height:1.3}
