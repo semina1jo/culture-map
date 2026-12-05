@@ -585,5 +585,13 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
 .work-imgs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
 .work-imgs::-webkit-scrollbar{display:none}
 .work-imgs img{height:150px;width:auto;max-width:220px;object-fit:cover;border-radius:12px;background:var(--chip);display:block}
-.dt-links-wrap{margin-top:6px}
 .gv-ben-flow{margin-bottom:10px}.gv-ben-flow span{font-size:11.5px;line-height:1.3}
+/* 상세 하단 바: 네이버 지도·홈페이지 / 리뷰 쓰기는 리뷰 목록 아래 (2026-12-05) */
+.dt-bar-acts{flex:none;display:flex;gap:8px}
+.dt-bar-acts .dt-go{min-width:150px}
+.dt-bar-acts.two .dt-go{min-width:0;padding:0 16px}
+.dt-go2{flex:none;width:auto!important;height:52px;margin:0!important;padding:0 16px;font-size:15px;white-space:nowrap}
+.dt-bar-acts .dt-go{white-space:nowrap}
+.dt-rv-wrap{margin-top:10px}
+.dt-rv{width:100%;height:50px;margin:0;font-size:15px}
+.dt-rv.on{background:var(--ink);border-color:var(--ink)}
