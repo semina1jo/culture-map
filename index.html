@@ -1745,9 +1745,11 @@ function reviewSection(it){
       ? `<span class="rv-sample">예시</span><span class="rv-likes">♡ ${r.likes}</span>`
       : `<button class="rv-btn ${r.liked?"on":""}" data-like="${r.id}" data-target="${esc(it.id)}" aria-label="좋아요">${r.liked?"♥":"♡"} ${r.likes}</button>${r.mine?`<span class="rv-sample">내 리뷰</span>`:`<button class="rv-btn" data-flag="${r.id}" data-target="${esc(it.id)}" ${r.flagged?"disabled":""}>${r.flagged?"신고됨":"신고"}</button>`}`;
     const when = r.sample ? esc(r.t||"") : dotDate(r.at);
-    const meta = [r.mine && r.visited ? `${dotDate(r.visited)} 방문` : "" /* 2026-12-04: 방문 날짜는 본인에게만 */, (r.with||[]).map(k => REV_WITH_L[k]?.l).filter(Boolean).join("·")].filter(Boolean).join(" · ");
+    // 2026-12-05: 방문 날짜는 공개 정보 줄에서 빼고, 내 리뷰에만 '나만 보여요' 자물쇠 줄로 따로 표시(남에게 보이는 정보로 오해하지 않게)
+    const meta = (r.with||[]).map(k => REV_WITH_L[k]?.l).filter(Boolean).join("·");
+    const privLine = r.mine && r.visited ? `<small class="rv-priv-line">🔒 ${dotDate(r.visited)} 방문 · 나만 보여요</small>` : "";
     const goods = (r.good||[]).map(k => REV_GOOD_L[k]).filter(Boolean).map(x => `<span class="tag">${x.e} ${x.l}</span>`).join("");
-    const extra = `${meta?`<small class="rv-meta">${esc(meta)}</small>`:""}${goods?`<div class="rv-goods">${goods}</div>`:""}${r.photo?`<img class="rv-photo" src="${esc(r.photo)}" alt="리뷰 사진" loading="lazy">`:""}`;
+    const extra = `${meta?`<small class="rv-meta">${esc(meta)}</small>`:""}${privLine}${goods?`<div class="rv-goods">${goods}</div>`:""}${r.photo?`<img class="rv-photo" src="${esc(r.photo)}" alt="리뷰 사진" loading="lazy">`:""}`;
     const vf = verifyBadge(r.verify) + (r.hidden ? `<span class="rv-vf hid" title="관리자 검토 중이라 다른 사람에게는 보이지 않아요">숨김 처리됨 · 나만 보여요</span>` : "");
     if(!r.c && !extra) return `<div class="rv mini ${r.hidden?"is-hidden":""}"><b>${esc(r.n)}</b>${vf}<span class="rv-star">${starStr(r.r)}</span><small>${when}</small><span class="rv-acts">${acts}</span></div>`;
     return `<div class="rv ${r.hidden?"is-hidden":""}"><div class="rv-h"><b>${esc(r.n)}</b>${(() => { const t = r.sample ? "" : r.mine ? repTitleBadge() : (window.dataService.titleOf ? window.dataService.titleOf(r.user_id) : ""); return t ? `<span class="rv-tt" title="대표 칭호">${esc(t)}</span>` : ""; })()}${vf}<span class="rv-star">${starStr(r.r)}</span></div>${extra}${r.c?`<p>${esc(r.c)}</p>`:""}<div class="rv-f"><small>${when}</small><span class="rv-acts">${acts}</span></div></div>`;
@@ -2614,7 +2616,7 @@ function reviewAlertDetail(id){
       ${a.mod_reason ? `<p class="note" style="margin:4px 0 0">처리 메모: ${esc(a.mod_reason)}</p>` : ""}</div>
     <div class="sec"><h3>리뷰 내용</h3>
       <div class="rv"><div class="rv-h"><b>${esc(window.dataService.nicknameOf(a.user_id, a.nickname||"이름 없음"))}</b>${verifyBadge(a.verify_level)}<span class="rv-star">${starStr(a.rating||0)}</span></div>
-        <small class="rv-meta">작성 ${dotDate(a.created_at)}${a.visited_at?` · 방문 ${dotDate(a.visited_at)}`:""}</small>
+        <small class="rv-meta">작성 ${dotDate(a.created_at)}</small>
         ${a.photo_url?`<img class="rv-photo" src="${esc(a.photo_url)}" alt="리뷰 사진">`:""}${a.text?`<p>${esc(a.text)}</p>`:""}</div></div>
     <div class="sec"><h3>방문 확인</h3>
       <div class="kv"><span>사진</span><b>${esc(pc)}</b>${m.taken_at?`<span>촬영 시각</span><b>${esc(m.taken_at.replace("T"," "))}</b>`:""}<span>티켓·예매 내역</span><b>${m.ticket_path?"올림":"없음"}</b></div>

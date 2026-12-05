@@ -595,3 +595,8 @@ button[aria-busy="true"]::after{content:"";position:absolute;left:50%;top:50%;wi
 .dt-rv-wrap{margin-top:10px}
 .dt-rv{width:100%;height:50px;margin:0;font-size:15px}
 .dt-rv.on{background:var(--ink);border-color:var(--ink)}
+.rv-priv-line{display:block;margin-top:3px;font-size:11.5px;color:var(--muted)}
+/* 하단 바 버튼을 리뷰 쓰기보다 가볍게: 높이 52→44, 글자 15.5→14 (2026-12-05) */
+.dt-bar-acts .dt-go,.dt-bar-acts .dt-go2{height:44px;font-size:14px;padding:0 14px}
+.dt-bar-acts .dt-go{min-width:0}
+.dt-bar-acts:not(.two) .dt-go{padding:0 18px}
