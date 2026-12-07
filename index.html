@@ -2221,7 +2221,16 @@ function listSheet(clusterIds){
 /* ④ 알림 */
 /* 관심 지역(자치구): 수집 데이터의 gu, 없으면 주소·장소명에서 구 이름을 찾는다 */
 const OLD_REGION = {"홍대입구":"마포구","연남동":"마포구","서교동":"마포구","대현동":"서대문구"};
-function eventGu(e){ if (e.gu) return e.gu; const hay = [e.place_addr, e.place, e.org_name].filter(Boolean).join(" "); return SEOUL_GU.find(g => hay.includes(g)) || null; }
+// 주소에 구 이름이 없으면(예: '홍익대학교 문헌관') 핀 위치에서 가장 가까운(약 2km 안) 구가 확인된 장소의 구를 쓴다 (2026-12-07)
+const GU_NEAR = new Map();
+function nearestGu(e){
+  if (e.lat == null || e.lng == null) return null; if (GU_NEAR.has(e.id)) return GU_NEAR.get(e.id);
+  let best = null, bd = Infinity;
+  for (const o of events) { const g = o.gu || o.GUNAME; if (o === e || !g || !SEOUL_GU.includes(g) || o.lat == null || o.lng == null || o.is_sample) continue;
+    const d = (o.lat - e.lat) ** 2 + ((o.lng - e.lng) * 0.79) ** 2; if (d < bd) { bd = d; best = g; } }
+  const r = bd < 0.00033 ? best : null; if (r) GU_NEAR.set(e.id, r); return r;
+}
+function eventGu(e){ if (e.gu && SEOUL_GU.includes(e.gu)) return e.gu; const hay = [e.place_addr, e.place, e.org_name].filter(Boolean).join(" "); return SEOUL_GU.find(g => hay.includes(g)) || (e.GUNAME && SEOUL_GU.includes(e.GUNAME) ? e.GUNAME : null) || nearestGu(e) || e.gu || null; }
 const inRegion = e => !S.prefs.regions.size || S.prefs.regions.has(eventGu(e));
 function refreshNotifications(){
   if(window.dataService.mode==="connecting" || window.dataService.mode==="remote-error") return;

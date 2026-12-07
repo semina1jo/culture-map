@@ -12,7 +12,7 @@
   const isFree = e => priceOf(e) === 0;
   const isEvent = e => !isAlwaysOpen(e);
   const hasPhoto = e => Boolean(e.photo && /^https?:/.test(e.photo));
-  const guOf = e => e.gu || e.GUNAME || "";
+  const guOf = e => (typeof eventGu === "function" ? eventGu(e) : (e.gu || e.GUNAME)) || "";
   const nameKey = e => String(e.name || e.title || "").replace(/\s+/g, "");
   const DOW = "일월화수목금토";
 
