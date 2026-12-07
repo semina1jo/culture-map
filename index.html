@@ -637,6 +637,7 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .pd-t{margin:0 0 14px;font-size:20px;font-weight:700;letter-spacing:-.02em}
 .pd-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:16px;padding:12px;background:#fff}
 .pd-th{position:relative;flex:none;width:56px;height:72px;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--gc) 22%,#fff);display:flex;align-items:center;justify-content:center}
+.om-done .om-th{width:54px;height:96px}
 .pd-th i{font-style:normal;font-size:24px}.pd-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pd-info{min-width:0;display:flex;flex-direction:column;gap:2px}
 .pd-info small{font-size:12px;color:var(--ink2)}
@@ -3763,17 +3764,35 @@ function omwSheet(id, date, opts = {}){
   const cardKey = `${date}|${id}|${Date.now().toString(36)}`;
   let savedSig = null;
   const sigNow = () => JSON.stringify([P.pos, P.align, P.dark, P.big, P.on, src, D.memo]);
-  const saveCard = async (quiet) => {
+  const saveCard = async (quiet, silentOk) => {
     await drawing;
-    if (savedSig === sigNow()) { if (!quiet) toast("이미 기록에 저장된 카드예요."); return true; }
+    if (savedSig === sigNow()) { if (!quiet && !silentOk) toast("이미 기록에 저장된 카드예요."); return true; }
     let photo; try { const t = document.createElement("canvas"); t.width = 720; t.height = 1280; t.getContext("2d").drawImage(cv, 0, 0, 720, 1280); photo = t.toDataURL("image/jpeg", 0.85); } catch(_) { if (!quiet) toast("이 사진으로는 카드를 저장할 수 없어요. 다른 사진을 골라 주세요."); return false; }
     const d = diary(), had = Boolean(d.cards[cardKey]); d.cards[cardKey] = {photo, at: Date.now()};
     if (!saveDiary(d)) return false;
     savedSig = sigNow();
-    if (!quiet) toast(had ? "기록에 저장한 카드를 고쳤어요." : "기록 탭에 카드를 저장했어요.");
+    if (!quiet && !silentOk) toast(had ? "기록에 저장한 카드를 고쳤어요." : "기록 탭에 카드를 저장했어요.");
     return true;
   };
-  $("#omSave").onclick = () => saveCard(false);
+  /* 저장·공유가 끝나면 완료 화면으로 바꾸고 닫기 버튼을 둔다 (2026-12-07) */
+  const omwDone = kind => {
+    document.removeEventListener("paste", onPaste);
+    const c = diary().cards[cardKey], img = c ? dpSrc(c.photo) : null;
+    const shared = kind === "share";
+    sheet(`<div class="pd om-done" role="status" aria-live="polite">
+        <div class="pd-ok" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7.5 7.5L37 19"/></svg></div>
+        <h2 class="pd-t">${shared ? "카드를 공유했어요" : "기록에 저장했어요"}</h2>
+        <div class="pd-card">
+          <span class="pd-th om-th" style="--gc:${genreCol(D.it.genre)}">${img ? `<img src="${esc(img)}" alt="">` : ""}<i>${EMOJI[D.it.genre] || "🎫"}</i></span>
+          <div class="pd-info"><small>오문완 카드</small><b>${esc(D.it.name || "")}</b><p class="pd-date" style="font-size:14px">${Number(date.slice(5,7))}월 ${Number(date.slice(8))}일 기록</p></div>
+        </div>
+        <ul class="pd-list"><li><span aria-hidden="true">📒</span>${shared ? "공유한 카드도 기록 탭에 함께 저장했어요" : "기록 탭의 그날 기록에서 다시 볼 수 있어요"}</li></ul>
+        <div class="acts pd-acts">${c ? '<button class="out" type="button" id="omdView">카드 보기</button>' : ""}<button class="blk${c ? "" : " w"}" type="button" id="omdX">닫기</button></div>
+      </div>`);
+    $("#omdX").onclick = back;
+    if (c) $("#omdView").onclick = () => omwCardSheet(cardKey, back);
+  };
+  $("#omSave").onclick = async () => { if (await saveCard(false, true)) omwDone("save"); };
   $("#omShare").onclick = async () => {
     await saveCard(true); // 공유한 카드도 기록에 남는다
     try { localStorage.setItem(OMW_KEY, JSON.stringify({pos:P.pos, align:P.align, big:P.big, bigPicked:true, on:P.on})); } catch(_) {} // 다음엔 이 조합으로 시작
@@ -3781,7 +3800,8 @@ function omwSheet(id, date, opts = {}){
     await drawing;
     let dataUrl; try { dataUrl = cv.toDataURL("image/jpeg", 0.92); } catch(_) { src = null; await redraw(); dataUrl = cv.toDataURL("image/jpeg", 0.92); toast("이 사진은 카드에 쓸 수 없어 배경으로 바꿨어요."); }
     const name = `omw-${date}.jpg`, blob = await (await fetch(dataUrl)).blob();
-    try { const file = new File([blob], name, {type:"image/jpeg"}); if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); return; } } catch(e) { if (e.name === "AbortError") return; }
+    try { const file = new File([blob], name, {type:"image/jpeg"}); if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); omwDone("share"); return; } } catch(e) { if (e.name === "AbortError") return; }
+    document.removeEventListener("paste", onPaste);
     sheet(`<div class="sh-h"><h2>오문완 카드</h2><button class="x" id="omsX" aria-label="닫기">${ico.x}</button></div>
       <p class="note">이미지를 <b>길게 눌러</b> 사진에 저장한 뒤 인스타 스토리에 올려 주세요.</p>
       <img src="${dataUrl}" alt="오문완 카드" style="width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px">
