@@ -705,6 +705,8 @@ i.p{background:var(--blue)}i.e{background:var(--accent)}
 .om-top{display:flex;align-items:center;justify-content:space-between;height:48px}.om-top h2{margin:0;font-size:17px;font-weight:600}
 .om-ib{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;padding:0;margin:0 -8px}.om-ib svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .om-picker{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;justify-content:center}
+.om-hint{margin:-4px 0 8px;text-align:center;font-size:12px;color:var(--muted)}
+@media (hover:none),(pointer:coarse){.om-hint{display:none!important}}
 .om-ph{flex:none;width:52px;height:52px;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;background:var(--chip)}.om-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .om-ph.on{border-color:var(--ink)}.om-ph.add{display:grid;place-content:center;text-align:center;border:1.5px dashed var(--line);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;margin:0}.om-ph.add small{font-size:10px}
 .om-ph.none{font-size:10.5px;font-weight:700;color:var(--ink2);line-height:1.2}
@@ -3681,8 +3683,8 @@ function omwSheet(id, date, opts = {}){
   let src = cands[0] || null, pickerOpen = false;
   const back = opts.back || (() => { closeSheet(); renderPage(); });
   sheet(`<div class="om">
-    <div class="om-top"><button class="om-ib" id="omBack" aria-label="뒤로">${OMW_ICO.back}</button><h2>오문완 카드</h2><button class="om-ib" id="omPic" aria-label="사진 바꾸기" aria-expanded="false">${OMW_ICO.photo}</button></div>
-    <div class="om-picker" id="omPicker" hidden>${cands.map((p, i) => `<button type="button" class="om-ph" data-omsrc="${i}" aria-label="내 사진 ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join("")}<label class="om-ph add" for="omF">＋<small>앨범</small></label><input type="file" id="omF" accept="image/*" hidden>${src ? '<button type="button" class="om-ph none" data-omsrc="-1">사진<br>없이</button>' : ""}</div>
+    <div class="om-top"><button class="om-ib" id="omBack" aria-label="뒤로">${OMW_ICO.back}</button><h2>오문완 카드</h2><button class="om-ib" id="omPic" aria-label="사진 바꾸기" title="사진 바꾸기 · 복사한 사진은 Ctrl+V로 붙여 넣어도 돼요" aria-expanded="false">${OMW_ICO.photo}</button></div>
+    <div class="om-picker" id="omPicker" hidden>${cands.map((p, i) => `<button type="button" class="om-ph" data-omsrc="${i}" aria-label="내 사진 ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join("")}<label class="om-ph add" for="omF" title="사진 고르기 · 복사한 사진은 Ctrl+V로 붙여 넣어도 돼요">＋<small>앨범</small></label><input type="file" id="omF" accept="image/*" hidden>${src ? '<button type="button" class="om-ph none" data-omsrc="-1">사진<br>없이</button>' : ""}</div><p class="om-hint" id="omHint" hidden>복사한 사진은 <b>Ctrl+V</b>로 붙여 넣을 수 있어요</p>
     <div class="om-card"><canvas id="omC" role="img" aria-label="오문완 카드 미리보기"></canvas></div>
     <div class="om-ctl">
       <div class="om-grp pos" role="group" aria-label="위치" id="omPos"></div>
@@ -3718,10 +3720,19 @@ function omwSheet(id, date, opts = {}){
   $("#omInk").onclick = () => { P.dark = !P.dark; P.inkAuto = false; change(); }; // 직접 고르면 그 카드에서는 자동을 끈다
   $("#omReset").onclick = () => { Object.assign(P, {pos:OMW_DEFAULT.pos, align:OMW_DEFAULT.align, dark:OMW_DEFAULT.dark, inkAuto:true, big:OMW_DEFAULT.big, on:{...OMW_ON_DEFAULT}, last:false}); dirty = false; draw(); };
   $("#omBack").onclick = back;
-  $("#omPic").onclick = () => { pickerOpen = !pickerOpen; $("#omPicker").hidden = !pickerOpen; $("#omPic").setAttribute("aria-expanded", pickerOpen); };
+  $("#omPic").onclick = () => { pickerOpen = !pickerOpen; $("#omPicker").hidden = !pickerOpen; $("#omHint").hidden = !pickerOpen; $("#omPic").setAttribute("aria-expanded", pickerOpen); };
   const markSrc = () => document.querySelectorAll("[data-omsrc]").forEach(b => b.classList.toggle("on", (+b.dataset.omsrc === -1 ? null : cands[+b.dataset.omsrc]) === src));
   document.querySelectorAll("[data-omsrc]").forEach(b => b.onclick = () => { src = +b.dataset.omsrc === -1 ? null : cands[+b.dataset.omsrc]; markSrc(); redraw(); });
   $("#omF").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; try { src = await shrinkPhoto(f); markSrc(); redraw(); } catch(_) { toast("사진을 읽지 못했어요."); } };
+  /* 데스크톱: 복사한 사진을 Ctrl+V(⌘V)로 붙여 넣으면 카드 배경이 된다 (2026-12-07) */
+  const onPaste = async ev => {
+    if (!document.body.contains(cv)) { document.removeEventListener("paste", onPaste); return; } // 카드 화면을 닫았으면 정리
+    const f = [...(ev.clipboardData?.items || [])].find(it => it.kind === "file" && it.type.startsWith("image/"))?.getAsFile();
+    if (!f) return; // 글자 붙여넣기(메모 칸 등)는 그대로 둔다
+    ev.preventDefault();
+    try { src = await shrinkPhoto(f); markSrc(); redraw(); toast("붙여 넣은 사진으로 바꿨어요."); } catch(_) { toast("사진을 읽지 못했어요."); }
+  };
+  document.addEventListener("paste", onPaste);
   markSrc();
   /* 만든 카드는 기록 탭에 보관(2026-12-01). 이 화면에서 처음 저장하면 새 카드, 고친 뒤 다시 저장하면 같은 카드를 덮어쓴다 */
   const cardKey = `${date}|${id}|${Date.now().toString(36)}`;
