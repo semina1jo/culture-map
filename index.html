@@ -286,7 +286,7 @@ form textarea{min-height:110px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .err{color:var(--red);font-size:12.5px;min-height:1.2em;margin-top:8px}
 .note{color:var(--muted);font-size:12px}
-.prev{margin-top:8px;width:100%;max-height:140px;object-fit:cover;border-radius:12px}
+.prev{display:block;margin-top:8px;width:100%;height:auto;max-height:260px;object-fit:contain;object-position:center;background:var(--bg2);border-radius:12px}
 .noti{display:grid;grid-template-columns:10px 1fr;gap:10px;padding:12px 0;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none}
 .noti i{width:8px;height:8px;border-radius:50%;background:var(--red);margin-top:7px}
 .noti i.read{background:transparent}
@@ -910,7 +910,7 @@ i.sp{background:var(--ink2)}i.sv{background:var(--green)}
 .rp-memo p{margin:4px 0 0;line-height:1.5;color:var(--ink2)}
 .demo-tag{font-style:normal;font-size:11px;vertical-align:1px}
 .adm-date{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.adm-hero{width:100%;max-height:180px;object-fit:cover;border-radius:14px;margin-top:10px}
+.adm-hero{display:block;width:100%;height:auto;max-height:280px;object-fit:contain;object-position:center;background:var(--bg2);border-radius:14px;margin-top:10px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;margin-top:4px}
 .kv span{color:var(--muted)}.kv b{font-weight:600;word-break:break-all}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45;cursor:pointer}
@@ -2290,6 +2290,21 @@ const SUB_STATUS = {대기:"검사 대기", 승인:"지도 등록", 반려:"반�
 const isUnpub = r => r?.status === "반려" && r.reject_kind === "지도에서 내림";
 const subLabel = r => isUnpub(r) ? "지도에서 내림" : (SUB_STATUS[r.status] || r.status);
 const readFileUrl = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+// 대표 이미지: 너무 크거나 무거운 사진은 비율 그대로 긴 변 1600px로 줄인다(잘라내지 않음). GIF·작은 사진은 원본 유지
+const fitCoverImage = file => new Promise(ok => {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return ok(readFileUrl(file));
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const max = 1600, long = Math.max(img.naturalWidth, img.naturalHeight);
+    if (long <= max && file.size <= 1.5 * 1024 * 1024) { URL.revokeObjectURL(url); return ok(readFileUrl(file)); }
+    const k = Math.min(1, max / long), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.86));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); ok(readFileUrl(file)); };
+  img.src = url;
+});
 // 등록 가능한 가격인지: 기본가 또는 할인 대상 가격 중 하나라도 3만 원 이하 (2026-11-26 만 원 → 3만 원)
 const meetsPriceRule = (price, rules) => price <= PRICE_CAP || (rules||[]).some(r => r.p <= PRICE_CAP);
 
@@ -2418,7 +2433,7 @@ function partnerSheet(opts = {}){
   };
   $("#pBenAdd").onclick = addBen;
 
-  $("#pImg").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; image = await readFileUrl(f); $("#pImgPrev").src = image; $("#pImgPrev").hidden = false; };
+  $("#pImg").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; image = await fitCoverImage(f); $("#pImgPrev").src = image; $("#pImgPrev").hidden = false; };
 
   // 위치: 신청 폼 안의 작은 지도에서 핀을 옮겨 정한다 (구글 지도가 없으면 지금 보는 지도 가운데)
   const mainMap = window.mapsService?.getMap?.();
