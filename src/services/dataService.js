@@ -7,6 +7,11 @@
   const configured = Boolean(base && ENV.SUPABASE_ANON_KEY);
   const SESSION_KEY = `geojimap-session:${base}`;
   const LINK_KEY = "geojimap-google-link";
+  // 게스트 체험 계정(시연용, 2026-12-07): 회원가입 없이 일회용 이메일 계정을 만들어 모든 기능을 쓰게 한다.
+  // 팀 메일의 + 주소를 써서 실제 메일함이 있는 주소로 만든다(가입 확인 메일은 꺼져 있어 메일이 가지 않음).
+  const TRIAL_PREFIX = "poormap+guest-";
+  const TRIAL_DOMAIN = "@gmail.com";
+  const isTrialEmail = email => String(email || "").toLowerCase().startsWith(TRIAL_PREFIX);
   let authNotice = "";
   let recoveryPending = false;
   let session = null;
@@ -271,7 +276,9 @@
   function nickname() { return read().nickname || ""; }
   function account() {
     if (!configured) return { mode: "sample", isGuest: true, email: "", nickname: nickname() };
-    return { mode: connection.mode, isGuest: !session || session.user.is_anonymous !== false || !session.user.email, email: session?.user?.email || "", nickname: nickname() };
+    const isGuest = !session || session.user.is_anonymous !== false || !session.user.email;
+    const email = session?.user?.email || "";
+    return { mode: connection.mode, isGuest, isTrial: !isGuest && isTrialEmail(email), email, nickname: nickname() };
   }
   async function ensureNickname() {
     if (nickname()) return;
@@ -861,6 +868,19 @@
       announce("geojimap:account-change", account());
       return account();
     }),
+    // 게스트로 로그인: 지금 게스트 계정에 일회용 이메일·비밀번호를 붙여 회원 기능을 모두 연다.
+    // 계정 id가 그대로라 지금까지 남긴 찜·기록이 이어지고, 로그아웃하면 다시 들어올 수 없다(비밀번호를 아무도 모름).
+    signInGuestTrial: async () => {
+      if (!configured) return { ok: false, error: { message: "Supabase 연결 후 이용할 수 있어요." } };
+      await initialization;
+      if (!account().isGuest) return { ok: true, value: account() };
+      const rand = n => { const a = new Uint8Array(n); (global.crypto || {}).getRandomValues ? global.crypto.getRandomValues(a) : a.forEach((_, i) => { a[i] = Math.random() * 256; }); return Array.from(a, b => b.toString(36).padStart(2, "0")).join(""); };
+      const email = `${TRIAL_PREFIX}${Date.now().toString(36)}${rand(3)}${TRIAL_DOMAIN}`;
+      const result = await service.signUpEmail(email, rand(18));
+      if (!result.ok) return result;
+      await checkAdmin();
+      return { ok: true, value: account() };
+    },
     // 이미 가입한 계정으로 로그인한다. 지금 게스트로 남긴 기록은 게스트 계정에 남는다.
     signInEmail: (email, password) => run(async () => {
       if (!configured) throw Object.assign(new Error("Supabase 연결 후 로그인할 수 있어요."), { code: "auth_not_configured" });
