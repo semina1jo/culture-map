@@ -1596,6 +1596,9 @@ document.addEventListener("click", ev => {
   render();
 });
 function renderMap(){
+  // (2026-12-07) 지도가 숨어 있을 때(다른 탭) 그리면 화면 범위를 0으로 재서 핀이 전부 빠진 채 남았다 → 보일 때만 그린다(돌아오면 render가 다시 그림)
+  if ($("#map").hidden) return;
+  nearView._t = 0; // 그릴 때마다 지금 화면 범위를 새로 잰다
   const ms = window.mapsService, gmap = ms?.getMap();
   const zoom = gmap ? gmap.getZoom() : 99;
   const dotMode = Boolean(gmap) && zoom < PLACE_PIN_ZOOM;

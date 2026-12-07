@@ -238,7 +238,8 @@
     if (!map) return null;
     const host = document.getElementById("gmap");
     const w = host?.clientWidth || 0, h = host?.clientHeight || 0;
-    if (w > 0 && h > 0) {
+    if (!w || !h) return null; // 숨은 지도: 범위를 알 수 없음(한 점짜리 범위를 돌려주지 않는다)
+    {
       const a = unproject(0, 0), b = unproject(w, h);
       if (a && b && Number.isFinite(a.lat) && Number.isFinite(b.lat) && a.lat !== b.lat && a.lng !== b.lng) {
         return { n: Math.max(a.lat, b.lat), s: Math.min(a.lat, b.lat), e: Math.max(a.lng, b.lng), w: Math.min(a.lng, b.lng) };
