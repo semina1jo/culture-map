@@ -1727,7 +1727,25 @@ function closeSheet(){
   placeSheetController?.dispose();placeSheetController=null;s.hidden=true;s.innerHTML="";s.classList.remove("detail-scrim");delete s.dataset.placeId;
   if(wasPlace){S.sel=null;S.fromShare=null;renderMap();}
 }
-function openNaverMap(name){window.open(`https://map.naver.com/p/search/${encodeURIComponent(name)}`,"_blank","noopener,noreferrer");}
+/* 네이버 지도 검색어: '홍익대학교 문헌관 4층 현대미술관'처럼 층·호실이 붙으면 검색이 안 되므로
+   층·호실 앞까지(건물 이름)만 쓰고, 괄호 속 층 안내·'앞/일대' 같은 꼬리는 뗀다. 핀 위치로 지도 중심도 맞춘다 (2026-12-07) */
+const FLOOR_RE = /(?:^|\s|,)(?:지하\s*\d*\s*층|B\s*\d+\s*(?:층|F)?|\d+\s*(?:층|F)|\d+\s*~\s*\d+\s*층|옥상|루프탑|\d+\s*호(?:실)?|제?\s*\d+\s*(?:전시실|강의실|세미나실|관(?=\s|$)))(?=\s|,|$|[가-힣A-Za-z])/i;
+function naverQuery(raw){
+  let q = String(raw || "").replace(/\s+/g, " ").trim();
+  q = q.replace(/\(([^)]*)\)/g, (m, x) => FLOOR_RE.test(" " + x) || /층|호실|전시실|입구|앞/.test(x) ? "" : m).trim();
+  const m = q.match(FLOOR_RE);
+  if (m && m.index >= 2) q = q.slice(0, m.index).trim();
+  else if (m) q = q.replace(FLOOR_RE, " ").trim();
+  q = q.replace(/[\s,·]+(?:앞|옆|일대|일원|내|입구|주변|인근|로비)$/, "").replace(/[\s,·]+$/, "").trim();
+  return q || String(raw || "").trim();
+}
+function openNaverMap(name, lat, lng){
+  const q = naverQuery(name), ok = Number.isFinite(lat) && Number.isFinite(lng) && lat > 33 && lat < 39 && lng > 124 && lng < 132;
+  // 네이버 지도 주소의 c=는 웹 메르카토르(미터) 좌표 · 확대 17
+  const R = 20037508.34, mx = lng * R / 180, my = Math.log(Math.tan((90 + lat) * Math.PI / 360)) / (Math.PI / 180) * R / 180;
+  const c = ok ? `?c=${mx.toFixed(1)},${my.toFixed(1)},17,0,0,0,dh` : "";
+  window.open(`https://map.naver.com/p/search/${encodeURIComponent(q)}${c}`,"_blank","noopener,noreferrer");
+}
 const discountBlock = id => { const d = discounts.find(x => x.ref===id); return d ? `<div class="sec"><h3>오늘 예약 가능한 할인 <span>${d.left?`남은 ${d.left}개`:"마감"}</span></h3>${dcCard(d)}</div>` : ""; };
 
 /* ===== 별점 리뷰 (모든 탭 공통) ===== */
@@ -2005,7 +2023,7 @@ function detail(id,level){
   $("#dX").onclick = closeSheet;
   // 찜: 찜 안 한 곳이면 찜하고 컬렉션 고르기, 찜한 곳이면 컬렉션 고르기·찜 해제 (src/ui/collections.js, 2026-11-21)
   $("#dSave").onclick = ev => window.collections.onSaveButton(id, ev.currentTarget);
-  $("#dNaver").onclick = () => openNaverMap(e.place||e.name);
+  $("#dNaver").onclick = () => openNaverMap(e.place||e.name, Number(e.lat), Number(e.lng));
   $("#dPlan") && ($("#dPlan").onclick = () => planSheet(id));
   const openHp=()=>{const url=e.homepage_url;if(/^https?:\/\//i.test(url))window.open(url,"_blank","noopener,noreferrer");else toast("홈페이지 주소를 확인해 주세요.");};
   if($("#dHomepage")) $("#dHomepage").onclick=openHp;
