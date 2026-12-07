@@ -22,7 +22,7 @@
     const env = global.__ENV__ || {};
     if (env.mapsScriptUrl) return env.mapsScriptUrl;
     if (!env.googleMapsApiKey) return "";
-    return `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(env.googleMapsApiKey)}&libraries=geometry`;
+    return `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(env.googleMapsApiKey)}&libraries=geometry&loading=async`;
   }
   function fail(message) {
     clearTimeout(timer);
@@ -190,7 +190,25 @@
     script.crossOrigin = "anonymous";
     script.referrerPolicy = "origin";
     script.onerror = () => fail("Google 지도를 불러오지 못했어요. 네트워크와 지도 환경변수를 확인해 주세요");
-    timer = setTimeout(() => fail("Google 지도 응답이 지연되고 있어요. 잠시 후 새로고침해 주세요"), 15000);
+    // (2026-12-07) 로딩 중에 카톡 등으로 화면을 벗어나면 브라우저가 지도를 그리지 않아 15초 뒤 멀쩡한 구글 지도를 버리고
+    // 기본 지도로 넘어갔다 → 화면이 숨어 있으면 다시 보일 때까지 기다렸다가 재고, 지도 객체가 이미 만들어졌으면 한 번 더 기다린다
+    let extended = false;
+    const onSlow = () => {
+      if (provider !== "google" || overlay?.getProjection()) return;
+      if (document.hidden) {
+        document.addEventListener("visibilitychange", function again() {
+          if (document.hidden) return;
+          document.removeEventListener("visibilitychange", again);
+          clearTimeout(timer); timer = setTimeout(onSlow, 8000);
+        });
+        return;
+      }
+      // 다른 탭에서 새로고침해 지도가 숨은 채(크기 0)로 만들어졌으면, 지도 탭이 보일 때까지 기다린다
+      if (map && !document.getElementById("gmap")?.clientWidth) { timer = setTimeout(onSlow, 2000); return; }
+      if (map && !extended) { extended = true; timer = setTimeout(onSlow, 10000); return; }
+      fail("Google 지도 응답이 지연되고 있어요. 잠시 후 새로고침해 주세요");
+    };
+    timer = setTimeout(onSlow, 15000);
     document.head.appendChild(script);
     return ready;
   }
@@ -214,13 +232,32 @@
   function zoom(factor) { if (map?.lite) { factor > 1 ? map.leaflet.zoomIn() : map.leaflet.zoomOut(); return; } if (map) map.setZoom(Math.max(11, Math.min(19, map.getZoom() + (factor > 1 ? 1 : -1)))); }
   function panTo(location) { if (map && location) map.panTo(location); }
   // 지금 화면 범위에 사방으로 padRatio만큼 여유를 더한 범위 (지도를 조금 움직여도 핀이 바로 보이도록)
-  function visibleBounds(padRatio = 0.25) {
-    const b = map?.getBounds(); if (!b) return null;
-    const ne = b.getNorthEast(), sw = b.getSouthWest();
-    const dLat = (ne.lat() - sw.lat()) * padRatio, dLng = (ne.lng() - sw.lng()) * padRatio;
-    return { n: ne.lat() + dLat, s: sw.lat() - dLat, e: ne.lng() + dLng, w: sw.lng() - dLng };
+  // (2026-12-07) 다른 탭에 다녀오면 지도가 잠깐 숨겨졌던 탓에 구글 getBounds()가 한 점으로 굳어
+  // '이 근처엔 조건에 맞는 곳이 없어요'와 함께 핀이 전부 사라졌다 → 화면 네 귀퉁이를 실제 투영으로 되짚어 범위를 구한다
+  function screenBounds() {
+    if (!map) return null;
+    const host = document.getElementById("gmap");
+    const w = host?.clientWidth || 0, h = host?.clientHeight || 0;
+    if (w > 0 && h > 0) {
+      const a = unproject(0, 0), b = unproject(w, h);
+      if (a && b && Number.isFinite(a.lat) && Number.isFinite(b.lat) && a.lat !== b.lat && a.lng !== b.lng) {
+        return { n: Math.max(a.lat, b.lat), s: Math.min(a.lat, b.lat), e: Math.max(a.lng, b.lng), w: Math.min(a.lng, b.lng) };
+      }
+    }
+    const g = map.getBounds && map.getBounds(); if (!g) return null;
+    const ne = g.getNorthEast(), sw = g.getSouthWest();
+    return { n: ne.lat(), s: sw.lat(), e: ne.lng(), w: sw.lng() };
   }
-  function contains(location) { return !!map?.getBounds()?.contains(location); }
+  function visibleBounds(padRatio = 0.25) {
+    const b = screenBounds(); if (!b) return null;
+    const dLat = (b.n - b.s) * padRatio, dLng = (b.e - b.w) * padRatio;
+    return { n: b.n + dLat, s: b.s - dLat, e: b.e + dLng, w: b.w - dLng };
+  }
+  function contains(location) {
+    const b = screenBounds(); if (!b || !location) return false;
+    const lat = typeof location.lat === "function" ? location.lat() : location.lat, lng = typeof location.lng === "function" ? location.lng() : location.lng;
+    return lat >= b.s && lat <= b.n && lng >= b.w && lng <= b.e;
+  }
   function distance(a, b) {
     const rad = v => v * Math.PI / 180;
     const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
