@@ -1341,14 +1341,15 @@ const SIT_L = Object.fromEntries(SITUATIONS.map(x => [x.k, x]));
 const SIT_MIN_VOTERS = 3, SIT_YES_RATIO = 0.4; // 리뷰 3명 이상이면 40% 이상이 고른 항목만 인정
 /* 장소별 리뷰 집계: 사람당 가장 최근 리뷰 1개. 예전 방문 인증 투표(situation_votes)는 리뷰가 없는 사람 것만 더한다 */
 const LEGACY_SIT = {quick:["n","quick"], rain:["n","indoor"], quiet:["n","quiet"], photo:["n","photo"], solo:["w","solo"], together:["w","friend"], date:["w","partner"], kids:["w","kid"], parents:["w","parent"], pet:["w","pet"]};
-let revIdx = null, revIdxSig = "";
+let revIdx = null, revSrc = null, voteSrc = null;
+const NO_ROWS = [];
 function revStats(id){
-  const ds = window.dataService, reviews = ds.read().reviews || [], votes = ds.getSituationVotes ? ds.getSituationVotes() : [];
-  const sig = `${reviews.length}|${votes.length}|${reviews.reduce((a, r) => a + (r.companions||[]).length*7 + (r.highlights||[]).length, 0)}|${reviews[0]?.id||""}`;
-  if (!revIdx || sig !== revIdxSig) {
-    revIdx = {}; revIdxSig = sig;
+  // 리뷰를 쓰거나 고치거나 지우면 dataService가 배열을 새로 만든다 → 배열이 바뀌었을 때만 다시 센다 (2026-12-07: 항목만 바꾼 수정도 바로 반영)
+  const st = window.dataService.read(), reviews = Array.isArray(st.reviews) ? st.reviews : NO_ROWS, votes = Array.isArray(st.situation_votes) ? st.situation_votes : NO_ROWS;
+  if (!revIdx || reviews !== revSrc || votes !== voteSrc) {
+    revIdx = {}; revSrc = reviews; voteSrc = votes;
     const latest = new Map();
-    reviews.forEach(r => { if (!r.target_id || !r.user_id) return; const key = `${r.target_id}|${r.user_id}`, prev = latest.get(key); if (!prev || String(r.created_at) > String(prev.created_at)) latest.set(key, r); });
+    reviews.forEach(r => { if (!r.target_id || !r.user_id || ["hidden","auto_hidden"].includes(r.mod_status)) return; const key = `${r.target_id}|${r.user_id}`, prev = latest.get(key); if (!prev || String(r.created_at) > String(prev.created_at)) latest.set(key, r); });
     const slot = id => revIdx[id] = revIdx[id] || {users:new Set(), n:{}, w:{}};
     latest.forEach(r => { const x = slot(r.target_id); x.users.add(r.user_id); (r.highlights||[]).forEach(k => x.n[k] = (x.n[k]||0)+1); (r.companions||[]).forEach(k => x.w[k] = (x.w[k]||0)+1); });
     const legacyUsers = {};

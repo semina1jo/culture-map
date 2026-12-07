@@ -62,14 +62,26 @@
     CUR.ex.set(e.id, o); return o;
   }
   // 리뷰 기반 주제: 실제 리뷰가 기준(3명 이상·40% 이상)을 넘는 곳이 5곳 이상이면 실제 데이터, 아니면 시연용 예시 데이터
+  /* 2026-12-07: 실제 리뷰가 있는 곳은 늘 앞에(지도 상황 필터와 같은 기준: 리뷰 3명 전엔 1건이라도, 3명부터는 40% 이상),
+     5곳이 안 되면 시연 모드에서만 예시 수치로 뒤를 채운다. 예전엔 5곳 미만이면 실제 리뷰가 통째로 무시됐다 */
   function byReviews(pool, realCount, exCount, unit) {
-    const real = pool.map(e => ({ e, R: revStats(e.id) })).filter(x => x.R.reviewers >= SIT_MIN_VOTERS)
-      .map(x => ({ e: x.e, c: realCount(x.R), n: x.R.reviewers })).filter(x => x.c > 0 && x.c / x.n >= SIT_YES_RATIO).sort((a, b) => b.c - a.c);
-    if (real.length >= 5) { const m = new Map(real.map(x => [x.e.id, x.c])); return { items: real.map(x => x.e), demo: false, meta: e => `${unit} ${m.get(e.id)}건` }; }
-    if (!demoOn()) return { items: [], demo: true, meta: () => "" };
-    const list = pool.filter(hasPhoto).map(e => ({ e, c: exCount(ex(e)) })).sort((a, b) => b.c - a.c);
-    const m = new Map(list.map(x => [x.e.id, x.c]));
-    return { items: list.map(x => x.e), demo: true, meta: e => `${unit} ${m.get(e.id)}건` };
+    const real = pool.map(e => ({ e, R: revStats(e.id) })).filter(x => x.R.reviewers > 0)
+      .map(x => ({ e: x.e, c: realCount(x.R), n: x.R.reviewers }))
+      .filter(x => x.c > 0 && (x.n < SIT_MIN_VOTERS || x.c / x.n >= SIT_YES_RATIO))
+      .sort((a, b) => b.c - a.c || b.n - a.n);
+    const m = new Map(real.map(x => [x.e.id, x.c]));
+    if (real.length >= 5 || !demoOn()) return { items: real.map(x => x.e), demo: false, meta: e => `${unit} ${m.get(e.id)}건` };
+    const realIds = new Set(m.keys());
+    const fill = pool.filter(e => hasPhoto(e) && !realIds.has(e.id) && !revStats(e.id).reviewers).map(e => ({ e, c: exCount(ex(e)) })).sort((a, b) => b.c - a.c);
+    const d = new Map(fill.map(x => [x.e.id, x.c]));
+    return { items: [...real.map(x => x.e), ...fill.map(x => x.e)], demo: true, realCount: real.length,
+      meta: e => m.has(e.id) ? `${unit} ${m.get(e.id)}건` : `${unit} ${d.get(e.id)}건` };
+  }
+  // 최근 7일 실제 리뷰 수 (사람당 1개)
+  function recentReviews(id) {
+    const since = Date.now() - 7 * 864e5, st = window.dataService.read(), seen = new Set();
+    (st.reviews || []).forEach(r => { if (r.target_id === id && r.user_id && !["hidden", "auto_hidden"].includes(r.mod_status) && Date.parse(r.created_at) >= since) seen.add(r.user_id); });
+    return seen.size;
   }
   const evFirst = (a, b) => (isEvent(b) - isEvent(a)) || (hasPhoto(b) - hasPhoto(a));
   const byEnd = (a, b) => String(a.end || "9999").localeCompare(String(b.end || "9999"));
@@ -125,8 +137,12 @@
         const pool = events.filter(e => !e.hidden && e.x != null && g4(e) === "팝업" && activeOn(e, today()) && (!isDemoCulture(e) || demoOn()));
         const anyDemo = pool.some(isDemoCulture);
         if (!pool.length) return { items: [], demo: true, meta: () => "" };
-        const list = pool.map(e => ({ e, c: ex(e).recent })).sort((a, b) => b.c - a.c);
-        return { items: list.map(x => x.e), demo: true, meta: e => `최근 7일 리뷰 ${ex(e).recent}건`, anyDemo };
+        // 실제 최근 7일 리뷰가 있는 곳이 먼저, 나머지는 시연 모드에서만 예시 수치로 (2026-12-07)
+        const real = pool.map(e => ({ e, c: recentReviews(e.id) })).filter(x => x.c > 0).sort((a, b) => b.c - a.c);
+        const rm = new Map(real.map(x => [x.e.id, x.c]));
+        if (real.length >= 5 || !demoOn()) return { items: real.map(x => x.e), demo: false, meta: e => `최근 7일 리뷰 ${rm.get(e.id)}건`, anyDemo };
+        const fill = pool.filter(e => !rm.has(e.id)).map(e => ({ e, c: ex(e).recent })).sort((a, b) => b.c - a.c);
+        return { items: [...real.map(x => x.e), ...fill.map(x => x.e)], demo: true, meta: e => rm.has(e.id) ? `최근 7일 리뷰 ${rm.get(e.id)}건` : `최근 7일 리뷰 ${ex(e).recent}건`, anyDemo };
       } }
   };
   // 주제별로 골라보기(한 화면에 다 보이게 3×2) · 아래 주제 섹션 4개 (2026-11-20 사용자 요청으로 고정)
