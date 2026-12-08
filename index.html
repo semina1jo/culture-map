@@ -1109,7 +1109,7 @@ judgeList.forEach(j => {
 /* 가격 필터: 기본은 만 원 이하, 필터에서 3만 원까지 넓힐 수 있다 (2026-11-26) */
 const PRICE_DEFAULT = 10000, PRICE_CAP = 30000;
 const S = {dataReady:false,tab:"map",layer:"culture",date:null,dateEnd:null,dateMode:"all",dateLabel:null,calYM:FILTER_TODAY.slice(0,7),maxPrice:PRICE_DEFAULT,genres:new Set(GENRES),reserve:"all",
-  hideSamples:false,showDemo:Boolean(window.dataService && window.dataService.read().app_state?.showDemo),wdayPreview:Boolean(window.dataService && window.dataService.read().app_state?.wdayPreview),unlockAllTitles:Boolean(window.dataService && window.dataService.read().app_state?.unlockAllTitles),demoMode:true,sel:null,
+  hideSamples:false,showDemo:Boolean(window.dataService && window.dataService.read().app_state?.showDemo),wdayPreview:Boolean(window.dataService && window.dataService.read().app_state?.wdayPreview),unlockAllTitles:Boolean(window.dataService && window.dataService.read().app_state?.unlockAllTitles),demoMode:false,sel:null,
   bells:new Set(["e5"]),saved:new Set(["e1"]),
   verified:[],judged:new Set(),bookings:[],
   prefs:{open:true,end:true,free:true,judge:true,regions:new Set(),genres:new Set(GENRES)},
@@ -2935,7 +2935,7 @@ function renderPage(){
       ${S.bookings.length?`<div class="card"><h3>오늘 예약 <span class="note">${S.bookings.length}건</span></h3>${S.bookings.map(k=>`<div class="task"><div><b>${esc(k.title)}</b><small>${esc(k.name)} · ${k.time} · ${k.q}개 · ${won(k.sum)}</small></div><b style="letter-spacing:.06em">${k.code}</b></div>`).join("")}</div>`:""}
       <div class="card"><h3>알림</h3><button class="out" id="goNoti" style="width:100%">문화 알림 설정 열기</button></div>
       <div class="card"><h3>이용 안내</h3><p class="note" style="margin:0 0 8px">처음 쓸 때 나오던 안내 말풍선을 다시 볼 수 있어요.</p><button class="out" id="guideReset" style="width:100%">이용 안내 다시 보기</button></div>
-      <div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도를 못 불러오면 자동으로 바뀌어요 · 직접 켜서 미리 바꿀 수도 있어요 · 새로고침하면 다시 구글 지도부터 시도해요</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`;
+      ${window.dataService.isAdmin()?`<div class="card"><h3>시연 기능 <span class="tag">데모</span></h3><label class="sw" for="showDemo"><span>더미(예시) 데이터 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">예시 행사·예시 알림·기록 탭 예시 기록</small></span><input type="checkbox" id="showDemo" ${S.showDemo?"checked":""}></label><label class="sw" for="wdayPreview"><span>문화가 있는 날 미리 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">수요일이 아니어도 수요일 혜택을 적용해서 보기 (발표·시연용)</small></span><input type="checkbox" id="wdayPreview" ${S.wdayPreview?"checked":""}></label><label class="sw" for="unlockAllTitles"><span>칭호 전체 해금<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">모든 칭호를 연 상태로 보기 · 끄면 실제 기록으로 돌아와요 (발표·시연용)</small></span><input type="checkbox" id="unlockAllTitles" ${S.unlockAllTitles?"checked":""}></label><label class="sw" for="liteMap"><span>기본 지도로 보기<small style="display:block;color:var(--muted);font-size:11.5px;font-weight:500">구글 지도를 못 불러오면 자동으로 바뀌어요 · 직접 켜서 미리 바꿀 수도 있어요 · 새로고침하면 다시 구글 지도부터 시도해요</small></span><input type="checkbox" id="liteMap" ${window.mapsService?.liteOn?"checked":""}></label><label class="sw" for="demoMode"><span>시연 모드 (위치·반복 투표 허용)</span><input type="checkbox" id="demoMode" ${S.demoMode?"checked":""}></label><div class="acts"><button class="out" id="refreshDataBtn">데이터 새로고침</button><button class="out" id="resetDataBtn">데이터 초기화</button></div></div>`:""}`;
   }
 }
 
@@ -4378,7 +4378,8 @@ document.addEventListener("change", ev => {
 
 document.addEventListener("keydown", ev => { if (ev.key==="Escape"){ if (!$("#scrim").hidden) closeSheet(); else if (!$("#peek").hidden) closePeek(); } });
 function persistPreferences(){
-  window.dataService.update("app_state",{hideSamples:S.hideSamples,showDemo:S.showDemo,demoMode:S.demoMode,wdayPreview:S.wdayPreview,unlockAllTitles:Boolean(S.unlockAllTitles),bells:[...S.bells],collections:S.collections||[],prefs:{...S.prefs,regions:[...S.prefs.regions],genres:[...S.prefs.genres]}});
+  const _adm=window.dataService.isAdmin(), _prev=window.dataService.read().app_state||{};
+  window.dataService.update("app_state",{hideSamples:S.hideSamples,showDemo:_adm?S.showDemo:Boolean(_prev.showDemo),demoMode:_adm?S.demoMode:Boolean(_prev.demoMode),wdayPreview:_adm?S.wdayPreview:Boolean(_prev.wdayPreview),unlockAllTitles:_adm?Boolean(S.unlockAllTitles):Boolean(_prev.unlockAllTitles),bells:[...S.bells],collections:S.collections||[],prefs:{...S.prefs,regions:[...S.prefs.regions],genres:[...S.prefs.genres]}});
 }
 /* ===== 이용 안내 말풍선 (2026-12-02, src/ui/guide.js) =====
    기능을 처음 만날 때 한 번만. 문구는 여기서 고친다 */
@@ -4531,7 +4532,8 @@ function applyDataState(){
   S.profile=ds.getProfile(); S.benefit=Boolean(ds.read().benefit_enabled);
   S.saved=new Set(ds.getSaved().map(r=>r.target_id)); S.notis=ds.getNotifications();
   const preferences=ds.read().app_state;
-  if(preferences){ S.collections=Array.isArray(preferences.collections)?preferences.collections:(S.collections||[]); S.hideSamples=Boolean(preferences.hideSamples); S.showDemo=Boolean(preferences.showDemo); S.unlockAllTitles=Boolean(preferences.unlockAllTitles); S.demoMode=preferences.demoMode??true; S.bells=new Set(preferences.bells||[]); if(preferences.prefs){ S.prefs={...S.prefs,...preferences.prefs,regions:new Set((preferences.prefs.regions||[]).map(r=>OLD_REGION[r]||r).filter(r=>SEOUL_GU.includes(r))),genres:new Set(preferences.prefs.genres||[])}; if(["전시","공연","체험","축제"].every(g=>S.prefs.genres.has(g))){ S.prefs.genres.add("무료 공간"); S.prefs.genres.add("팝업"); } } }
+  if(preferences){ S.collections=Array.isArray(preferences.collections)?preferences.collections:(S.collections||[]); S.hideSamples=Boolean(preferences.hideSamples); S.showDemo=Boolean(preferences.showDemo); S.unlockAllTitles=Boolean(preferences.unlockAllTitles); S.demoMode=preferences.demoMode??false; S.bells=new Set(preferences.bells||[]); if(preferences.prefs){ S.prefs={...S.prefs,...preferences.prefs,regions:new Set((preferences.prefs.regions||[]).map(r=>OLD_REGION[r]||r).filter(r=>SEOUL_GU.includes(r))),genres:new Set(preferences.prefs.genres||[])}; if(["전시","공연","체험","축제"].every(g=>S.prefs.genres.has(g))){ S.prefs.genres.add("무료 공간"); S.prefs.genres.add("팝업"); } } }
+  enforceDemoAccess();
   const baseJudges=judgeList.filter(j=>/^j[123]$/.test(j.id));
   const reports=ds.getReports().map(r=>{
     const demoVotes=S.demoMode?(ds.read().demo_votes||[]).filter(v=>v.report_id===r.id):[];
@@ -4557,6 +4559,15 @@ async function loadMyResults(){
   await Promise.all([ds.listSubmissions(false), ds.listCultureReports(false)]);
   refreshNotifications(); $("#notiDot").hidden = !S.notis.some(n => !n.read && !hideDemoNoti(n));
 }
+/* 2026-12-08: 시연 기능(더미 데이터·수요일 미리 보기·칭호 전체 해금·시연 모드)은 관리자 계정에서만 켜진다.
+   관리자가 아니면 화면에서만 꺼 두고, 계정에 저장된 설정은 건드리지 않는다. 기본 지도 자동 전환·?map=lite 는 그대로 둔다 */
+function enforceDemoAccess(){
+  const ds=window.dataService; if(!ds) return;
+  if(ds.isAdmin()){ const p=ds.read().app_state||{}; S.showDemo=Boolean(p.showDemo); S.wdayPreview=Boolean(p.wdayPreview); S.unlockAllTitles=Boolean(p.unlockAllTitles); S.demoMode=Boolean(p.demoMode); }
+  else { S.showDemo=false; S.wdayPreview=false; S.unlockAllTitles=false; S.demoMode=false; }
+  const b=document.getElementById("demoModeBadge"); if(b) b.hidden=!S.demoMode;
+}
+window.addEventListener("geojimap:admin-change",()=>{ enforceDemoAccess(); render(); });
 window.addEventListener("geojimap:admin-change",()=>{ admRestore(); if(S.tab==="me"||S.tab==="admin") renderPage(); });
 // 첫 데이터가 도착하면 스켈레톤을 걷어낸다(실패하거나 오프라인이어도 무한 로딩되지 않게 ready가 끝나면 함께)
 window.addEventListener("geojimap:data-ready",()=>{ S.dataReady=true; });
