@@ -1,6 +1,10 @@
-/* /env.js의 브라우저용 환경변수로 Google 지도 SDK를 불러온다. */
+/* 지도 불러오기 (2026-12-09 네이버 지도 추가)
+   순서: 네이버 지도(Client ID가 있으면) → 없으면 구글 지도 → 둘 다 실패하면 기본 지도(OpenStreetMap)
+   네이버 Client ID는 브라우저에 그대로 보이는 공개값이고, 네이버 클라우드 콘솔에 등록한 도메인에서만 동작한다 */
 (function (global) {
   const CENTER = { lat: 37.5572, lng: 126.9245 };
+  // Vercel 환경변수 NAVER_MAPS_CLIENT_ID가 없을 때 쓰는 값 (네이버 클라우드 › Maps › Application의 Client ID)
+  const NAVER_CLIENT_ID = "";
   let map = null;
   let overlay = null;
   let started = false;
@@ -29,8 +33,8 @@
     if (message) console.warn("[지도]", message);
     // (2026-12-05) 구글 지도를 못 불러오면(키 없음·한도 초과·인증 실패·응답 지연) 기본 지도로 자동 전환한다
     // (12-03의 '직접 켜기' 방식에서 바꿈. 설정 › 시연 기능 스위치와 ?map=lite 는 그대로 쓸 수 있음)
-    if (provider === "google" || provider === null) {
-      startLite(message || "구글 지도 오류").then(() => { if (provider === "lite") setStatus("구글 지도를 불러오지 못해 기본 지도로 보여드려요", 4000); });
+    if (provider === "google" || provider === "naver" || provider === null) {
+      startLite(message || "지도 오류").then(() => { if (provider === "lite") setStatus("지도를 불러오지 못해 기본 지도로 보여드려요", 4000); });
       return;
     }
     setStatus(message);
@@ -39,7 +43,7 @@
 
   /* ===== 기본 지도 (구글 대신): Leaflet + OpenStreetMap 지도. 키·가입·결제가 없다 =====
      앱은 구글 지도 객체의 몇 가지 메서드만 쓰므로, 같은 이름의 메서드를 가진 얇은 겉옷(gmLike)을 씌워서 넘긴다 */
-  let provider = null; // "google" | "lite" | "none"
+  let provider = null; // "naver" | "google" | "lite" | "none"
   // (2026-12-03) 비상용 켜기 스위치: 저장하지 않는다. 새로고침하면 늘 구글 지도로 다시 시작(끄는 걸 따로 할 필요 없게)
   try { localStorage.removeItem("gamun-map-lite"); } catch (_) {} // 예전 버전이 남긴 저장값 정리
   function liteWanted() {
@@ -114,6 +118,129 @@
       global.dispatchEvent(new CustomEvent("maps:provider", { detail: "none" }));
     }
   }
+  /* ===== 네이버 지도 =====
+     앱은 구글 지도 객체의 몇 가지 메서드(getZoom·getCenter·panBy 등)만 쓰므로, 같은 이름을 가진 겉옷(wrapNaver)을 씌워서 넘긴다 */
+  function naverClientId() { const env = global.__ENV__ || {}; return env.naverMapsClientId || NAVER_CLIENT_ID || ""; }
+  function wrapNaver(nm) {
+    const N = global.naver.maps;
+    const ll = p => ({ lat: () => p.lat(), lng: () => p.lng(), toJSON: () => ({ lat: p.lat(), lng: p.lng() }) });
+    const toN = v => v && typeof v.lat === "function" ? new N.LatLng(v.lat(), v.lng()) : new N.LatLng(v.lat, v.lng);
+    return {
+      naver: nm,
+      getZoom: () => nm.getZoom(),
+      setZoom: z => nm.setZoom(z, true),
+      getCenter: () => ll(nm.getCenter()),
+      // 숨은 채로 만들어졌다가 처음 보일 때도 불린다 → 크기를 다시 재고 핀을 다시 그리게 알린다
+      setCenter: c => { const el = document.getElementById("gmap"); if (el?.clientWidth) nm.setSize(new N.Size(el.clientWidth, el.clientHeight)); nm.setCenter(toN(c)); notify(); idleListeners.forEach(listener => listener()); },
+      panTo: c => nm.panTo(toN(c)),
+      panBy: (x, y) => nm.panBy(new N.Point(x, y)),
+      getBounds: () => {
+        const b = nm.getBounds();
+        return { getNorthEast: () => ll(b.getNE()), getSouthWest: () => ll(b.getSW()), contains: p => b.hasLatLng(toN(p)) };
+      },
+      addListener: (name, fn) => { const h = N.Event.addListener(nm, name, fn); return { remove() { N.Event.removeListener(h); } }; }
+    };
+  }
+  function startNaver(id) {
+    provider = "naver";
+    const start = () => {
+      if (provider !== "naver") return; // 늦게 도착한 네이버 지도는 무시(이미 기본 지도로 바꿈)
+      const N = global.naver?.maps;
+      if (!N?.Map) { fail("네이버 지도 SDK를 불러오지 못했어요"); return; }
+      try {
+        const host = document.getElementById("gmap");
+        const nm = new N.Map(host, {
+          center: new N.LatLng(CENTER.lat, CENTER.lng),
+          zoom: 14, minZoom: 11, maxZoom: 19,
+          zoomControl: false, scaleControl: false, mapDataControl: false, mapTypeControl: false,
+          logoControl: true, logoControlOptions: { position: N.Position.BOTTOM_LEFT },
+          scrollWheel: true, pinchZoom: true, draggable: true, disableKineticPan: false
+        });
+        map = wrapNaver(nm);
+        let ok = false;
+        const onReady = () => {
+          if (ok || provider !== "naver") return; ok = true;
+          clearTimeout(timer);
+          host.classList.add("ready", "naver");
+          setStatus("");
+          resolveReady(map);
+          notify(); idleListeners.forEach(listener => listener());
+          global.dispatchEvent(new CustomEvent("maps:provider", { detail: "naver" }));
+        };
+        N.Event.once(nm, "init", onReady);
+        N.Event.addListener(nm, "tilesloaded", onReady);
+        // 끄는 동안 핀이 지도를 따라오게 매 움직임마다 알리고, 멈추면 핀 목록을 다시 그린다
+        N.Event.addListener(nm, "bounds_changed", notify);
+        N.Event.addListener(nm, "idle", () => { notify(); idleListeners.forEach(listener => listener()); });
+        // 화면 크기가 바뀌면(주소창 접힘·가로 전환) 지도 크기도 맞춘다
+        global.addEventListener("resize", () => { if (provider === "naver" && host.clientWidth) nm.setSize(new N.Size(host.clientWidth, host.clientHeight)); });
+      } catch (_) { map = null; fail("네이버 지도를 초기화하지 못했어요"); }
+    };
+    global.__munhyeNaverReady = start;
+    // Client ID가 틀렸거나 도메인이 등록되지 않았을 때 네이버가 부르는 함수
+    global.navermap_authFailure = () => { if (provider !== "naver") return; map = null; fail("네이버 지도 인증 실패(Client ID·등록 도메인 확인)"); };
+    const script = document.createElement("script");
+    script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(id)}&submodules=geocoder&callback=__munhyeNaverReady`;
+    script.async = true;
+    script.onerror = () => fail("네이버 지도를 불러오지 못했어요");
+    // 15초 안에 그려지지 않으면 기본 지도로. 단, 화면이 숨어 있거나(카톡 등) 지도 탭이 안 보이면 보일 때까지 기다린다
+    const onSlow = () => {
+      if (provider !== "naver" || document.getElementById("gmap")?.classList.contains("ready")) return;
+      if (document.hidden || (map && !document.getElementById("gmap")?.clientWidth)) { timer = setTimeout(onSlow, 2000); return; }
+      fail("네이버 지도 응답이 지연되고 있어요");
+    };
+    timer = setTimeout(onSlow, 15000);
+    document.head.appendChild(script);
+    return ready;
+  }
+
+  // 주소 → 좌표 (네이버 Geocoding이 켜져 있을 때만. 실패하면 null → 앱이 다른 방법으로 찾는다)
+  function naverGeocode(q) {
+    const S = global.naver?.maps?.Service;
+    if (provider !== "naver" || !S?.geocode) return Promise.resolve(null);
+    return new Promise(res => {
+      const t = setTimeout(() => res(null), 5000);
+      try {
+        S.geocode({ query: q }, (status, response) => {
+          clearTimeout(t);
+          const a = status === S.Status.OK && response?.v2?.addresses?.[0];
+          res(a ? { lat: +a.y, lng: +a.x } : null);
+        });
+      } catch (_) { clearTimeout(t); res(null); }
+    });
+  }
+
+  // 장소 등록 신청서의 작은 지도: 핀을 끌거나 지도를 눌러 위치를 고른다. 지금 쓰는 지도 종류에 맞춰 만든다
+  function pickerMap(el, start, onPick) {
+    if (provider === "naver" && global.naver?.maps?.Map) {
+      const N = global.naver.maps;
+      const m = new N.Map(el, { center: new N.LatLng(start.lat, start.lng), zoom: 16, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT, style: N.ZoomControlStyle.SMALL }, scaleControl: false, mapDataControl: false, logoControlOptions: { position: N.Position.BOTTOM_LEFT } });
+      const mk = new N.Marker({ position: new N.LatLng(start.lat, start.lng), map: m, draggable: true });
+      N.Event.addListener(mk, "dragend", () => { const p = mk.getPosition(); onPick({ lat: p.lat(), lng: p.lng() }); });
+      N.Event.addListener(m, "click", ev => { mk.setPosition(ev.coord); onPick({ lat: ev.coord.lat(), lng: ev.coord.lng() }); });
+      return { set(p, z) { const c = new N.LatLng(p.lat, p.lng); m.setCenter(c); if (z) m.setZoom(z); mk.setPosition(c); } };
+    }
+    if (provider === "google" && global.google?.maps?.Map) {
+      const m = new global.google.maps.Map(el, { center: start, zoom: 16, disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", clickableIcons: false });
+      const mk = new global.google.maps.Marker({ position: start, map: m, draggable: true });
+      mk.addListener("dragend", () => { const p = mk.getPosition(); onPick({ lat: p.lat(), lng: p.lng() }); });
+      m.addListener("click", ev => { mk.setPosition(ev.latLng); onPick({ lat: ev.latLng.lat(), lng: ev.latLng.lng() }); });
+      return { set(p, z) { m.setCenter(p); if (z) m.setZoom(z); mk.setPosition(p); } };
+    }
+    if (provider === "lite" && global.L?.map) {
+      const L = global.L;
+      const m = L.map(el, { center: [start.lat, start.lng], zoom: 16, zoomControl: true, attributionControl: true });
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR }).addTo(m);
+      m.attributionControl.setPrefix(false);
+      const mk = L.marker([start.lat, start.lng], { draggable: true, icon: L.divIcon({ className: "", html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#2F5D46;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>', iconSize: [22, 22], iconAnchor: [11, 22] }) }).addTo(m);
+      mk.on("dragend", () => { const p = mk.getLatLng(); onPick({ lat: p.lat, lng: p.lng }); });
+      m.on("click", ev => { mk.setLatLng(ev.latlng); onPick({ lat: ev.latlng.lat, lng: ev.latlng.lng }); });
+      setTimeout(() => m.invalidateSize(false), 60);
+      return { set(p, z) { m.setView([p.lat, p.lng], z || m.getZoom()); mk.setLatLng([p.lat, p.lng]); } };
+    }
+    return null;
+  }
+
   function init() {
     if (started) return ready;
     started = true;
@@ -121,6 +248,8 @@
     // 시연 대비: 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 바로 기본 지도로 연다
     // 주소 뒤에 ?map=lite 를 붙이면 구글을 건너뛰고 기본 지도로 연다 (설정 스위치는 저장하지 않음)
     if (liteWanted()) { startLite(""); return ready; }
+    const naverId = naverClientId();
+    if (naverId) return startNaver(naverId);
     if (!url) { fail("Google 지도 환경변수가 아직 설정되지 않았어요"); return ready; }
     provider = "google";
     const start = () => {
@@ -213,6 +342,11 @@
     return ready;
   }
   function project(location) {
+    if (provider === "naver" && map?.naver) {
+      if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
+      const pt = map.naver.getProjection().fromCoordToOffset(new global.naver.maps.LatLng(location.lat, location.lng));
+      return pt ? { x: pt.x, y: pt.y } : null;
+    }
     if (provider === "lite" && map?.leaflet) {
       if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
       return map.leaflet.latLngToContainerPoint([location.lat, location.lng]);
@@ -222,6 +356,7 @@
     return projection.fromLatLngToContainerPixel(new global.google.maps.LatLng(location.lat, location.lng));
   }
   function unproject(x, y) {
+    if (provider === "naver" && map?.naver) { const p = map.naver.getProjection().fromOffsetToCoord(new global.naver.maps.Point(x, y)); return p ? { lat: p.lat(), lng: p.lng() } : null; }
     if (provider === "lite" && map?.leaflet) { const p = map.leaflet.containerPointToLatLng([x, y]); return { lat: p.lat, lng: p.lng }; }
     return overlay?.getProjection()?.fromContainerPixelToLatLng(new global.google.maps.Point(x, y))?.toJSON() || null;
   }
@@ -229,7 +364,7 @@
   function toWorld(location) { return { x: 500 + (location.lng - CENTER.lng) / 0.000018, y: 660 - (location.lat - CENTER.lat) / 0.000012 }; }
   function getMap() { return map; }
   function center() { if (map) map.setCenter(CENTER); }
-  function zoom(factor) { if (map?.lite) { factor > 1 ? map.leaflet.zoomIn() : map.leaflet.zoomOut(); return; } if (map) map.setZoom(Math.max(11, Math.min(19, map.getZoom() + (factor > 1 ? 1 : -1)))); }
+  function zoom(factor) { if (map?.naver) { map.naver.setZoom(Math.max(11, Math.min(19, map.naver.getZoom() + (factor > 1 ? 1 : -1))), true); return; } if (map?.lite) { factor > 1 ? map.leaflet.zoomIn() : map.leaflet.zoomOut(); return; } if (map) map.setZoom(Math.max(11, Math.min(19, map.getZoom() + (factor > 1 ? 1 : -1)))); }
   function panTo(location) { if (map && location) map.panTo(location); }
   // 지금 화면 범위에 사방으로 padRatio만큼 여유를 더한 범위 (지도를 조금 움직여도 핀이 바로 보이도록)
   // (2026-12-07) 다른 탭에 다녀오면 지도가 잠깐 숨겨졌던 탓에 구글 getBounds()가 한 점으로 굳어
@@ -269,5 +404,5 @@
     const destination = item && item.lat && item.lng ? `${item.lat},${item.lng}` : encodeURIComponent(item && (item.place || item.address) || "홍대입구역");
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   }
-  global.mapsService = { get provider() { return provider; }, get liteOn() { return provider === "lite"; }, setLite, CENTER, init, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
+  global.mapsService = { get provider() { return provider; }, get liteOn() { return provider === "lite"; }, setLite, CENTER, init, naverGeocode, pickerMap, ready, getMap, center, zoom, panTo, project, unproject, fromWorld, toWorld, contains, visibleBounds, distance, directionsUrl, onIdle: callback => { idleListeners.add(callback); return () => idleListeners.delete(callback); }, onChange: callback => { listeners.add(callback); return () => listeners.delete(callback); } };
 })(window);

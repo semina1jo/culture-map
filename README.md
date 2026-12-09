@@ -13,7 +13,7 @@
 ## 구조
 - `index.html`: 앱 화면과 로직 전체
 - `src/services/dataService.js`: Supabase 연동(인증, 리뷰, 제보, 찜 등)
-- `src/services/maps.js`: 구글 지도
+- `src/services/maps.js`: 지도 (네이버 → 구글 → 기본 지도 OpenStreetMap 순으로 시도)
 - `supabase/`: DB 스키마 SQL, 문화 데이터 수집 함수(sync-culture-events, sync-culture-portal)
 
 ## 데이터베이스
@@ -22,12 +22,13 @@
 - 거지방·쿠폰·식당(places) 데이터는 이 앱에서 읽지 않을 뿐 DB에는 그대로 둡니다.
 
 ## 배포 (Vercel)
-환경변수 3개: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_MAPS_API_KEY`
+환경변수: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NAVER_MAPS_CLIENT_ID`(네이버 지도, 없으면 `src/services/maps.js`의 `NAVER_CLIENT_ID` 사용), `GOOGLE_MAPS_API_KEY`(네이버가 없을 때만)
 - Build Command: `npm run build` / Output Directory: `dist`
 
 새 주소를 쓰려면 다음에도 그 주소를 추가해야 합니다.
 - Supabase › Authentication › URL Configuration › Redirect URLs
 - Google Cloud › OAuth 클라이언트 › 승인된 JavaScript 원본
+- 네이버 클라우드 › Maps › Application › Web 서비스 URL
 - (웹사이트 제한을 걸었다면) Google Maps API 키의 허용 웹사이트
 
 ## 로컬 실행

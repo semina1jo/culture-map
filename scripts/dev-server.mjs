@@ -7,6 +7,7 @@ const root = process.cwd();
 const port = Number(process.env.PORT || 3000);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml" };
 const env = {
+  naverMapsClientId: process.env.NAVER_MAPS_CLIENT_ID || "",
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || process.env.MANUS_API_BROWSER_KEY || "",
   mapsScriptUrl: process.env.MANUS_API_URL && (process.env.MANUS_API_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY)
     ? `${process.env.MANUS_API_URL}/v1/maps/proxy/maps/api/js?key=${encodeURIComponent(process.env.MANUS_API_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY)}&libraries=geometry`
