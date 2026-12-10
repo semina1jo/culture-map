@@ -4,7 +4,7 @@
 (function (global) {
   const CENTER = { lat: 37.5572, lng: 126.9245 };
   // Vercel 환경변수 NAVER_MAPS_CLIENT_ID가 없을 때 쓰는 값 (네이버 클라우드 › Maps › Application의 Client ID)
-  const NAVER_CLIENT_ID = "";
+  const NAVER_CLIENT_ID = "d5sad7g0vw";
   let map = null;
   let overlay = null;
   let started = false;
