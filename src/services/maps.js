@@ -146,7 +146,13 @@
     const start = () => {
       if (provider !== "naver") return; // 늦게 도착한 네이버 지도는 무시(이미 기본 지도로 바꿈)
       const N = global.naver?.maps;
-      if (!N?.Map) { fail("네이버 지도 SDK를 불러오지 못했어요"); return; }
+      // 콜백이 본체(지도 코드)보다 먼저 올 때가 있다 → 본체가 들어올 때까지 잠깐(최대 8초) 기다린다
+      if (!N?.Map) {
+        start.tries = (start.tries || 0) + 1;
+        if (start.tries <= 80) { if (N && typeof N.onJSContentLoaded !== "function" && start.tries === 1) N.onJSContentLoaded = start; setTimeout(start, 100); return; }
+        fail("네이버 지도 SDK를 불러오지 못했어요"); return;
+      }
+      if (start.done) return; start.done = true;
       try {
         const host = document.getElementById("gmap");
         // 네이버 지도는 받은 칸에 position:relative를 덮어써서, #gmap(absolute로 크기를 잡음)에 바로 넣으면 높이가 0이 된다
