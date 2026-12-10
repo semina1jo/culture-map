@@ -149,7 +149,14 @@
       if (!N?.Map) { fail("네이버 지도 SDK를 불러오지 못했어요"); return; }
       try {
         const host = document.getElementById("gmap");
-        const nm = new N.Map(host, {
+        // 네이버 지도는 받은 칸에 position:relative를 덮어써서, #gmap(absolute로 크기를 잡음)에 바로 넣으면 높이가 0이 된다
+        // → 안쪽에 꽉 찬 칸을 하나 만들어 그 칸에 지도를 그린다
+        host.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "naver-map";
+        box.style.cssText = "position:absolute;inset:0";
+        host.appendChild(box);
+        const nm = new N.Map(box, {
           center: new N.LatLng(CENTER.lat, CENTER.lng),
           zoom: 14, minZoom: 11, maxZoom: 19,
           zoomControl: false, scaleControl: false, mapDataControl: false, mapTypeControl: false,
