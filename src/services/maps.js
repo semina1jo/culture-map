@@ -357,8 +357,10 @@
   function project(location) {
     if (provider === "naver" && map?.naver) {
       if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
-      const pt = map.naver.getProjection().fromCoordToOffset(new global.naver.maps.LatLng(location.lat, location.lng));
-      return pt ? { x: pt.x, y: pt.y } : null;
+      // 네이버의 offset은 지도를 처음 띄운 자리 기준이라 끌면 어긋난다 → 지금 화면 가운데를 기준으로 다시 맞춘다
+      const nm = map.naver, pr = nm.getProjection(), N = global.naver.maps;
+      const pt = pr.fromCoordToOffset(new N.LatLng(location.lat, location.lng)), c = pr.fromCoordToOffset(nm.getCenter()), sz = nm.getSize();
+      return pt && c ? { x: pt.x - c.x + sz.width / 2, y: pt.y - c.y + sz.height / 2 } : null;
     }
     if (provider === "lite" && map?.leaflet) {
       if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
@@ -369,7 +371,11 @@
     return projection.fromLatLngToContainerPixel(new global.google.maps.LatLng(location.lat, location.lng));
   }
   function unproject(x, y) {
-    if (provider === "naver" && map?.naver) { const p = map.naver.getProjection().fromOffsetToCoord(new global.naver.maps.Point(x, y)); return p ? { lat: p.lat(), lng: p.lng() } : null; }
+    if (provider === "naver" && map?.naver) {
+      const nm = map.naver, pr = nm.getProjection(), c = pr.fromCoordToOffset(nm.getCenter()), sz = nm.getSize();
+      const p = pr.fromOffsetToCoord(new global.naver.maps.Point(c.x + x - sz.width / 2, c.y + y - sz.height / 2));
+      return p ? { lat: p.lat(), lng: p.lng() } : null;
+    }
     if (provider === "lite" && map?.leaflet) { const p = map.leaflet.containerPointToLatLng([x, y]); return { lat: p.lat, lng: p.lng }; }
     return overlay?.getProjection()?.fromContainerPixelToLatLng(new global.google.maps.Point(x, y))?.toJSON() || null;
   }
