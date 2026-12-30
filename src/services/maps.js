@@ -21,7 +21,7 @@
     clearTimeout(statusTimer);
     if (message && autoHideMs) statusTimer = setTimeout(() => setStatus(""), autoHideMs);
   }
-  function notify() { listeners.forEach(listener => listener()); }
+  function notify() { fit = null; listeners.forEach(listener => listener()); }
   function scriptUrl() {
     const env = global.__ENV__ || {};
     if (env.mapsScriptUrl) return env.mapsScriptUrl;
@@ -141,6 +141,72 @@
       addListener: (name, fn) => { const h = N.Event.addListener(nm, name, fn); return { remove() { N.Event.removeListener(h); } }; }
     };
   }
+  /* 핀을 네이버 지도에 고정하기 (2026-12-30)
+     핀은 지도 위에 따로 떠 있는 층이라, 네이버가 보내는 이동 알림·중심 좌표로만 옮기면 알림이 늦는 만큼 핀이 밀린다
+     → 지도 판에 보이지 않는 기준점 두 개를 붙이고, 움직이는 동안 매 화면마다 그 점의 실제 위치를 재서 핀을 맞춘다 */
+  let anchors = null, fit = null, fitAt = 0;
+  const ANCHOR_GEO = [CENTER, { lat: CENTER.lat - 0.03, lng: CENTER.lng + 0.04 }];
+  function attachAnchors(nm, host) {
+    const N = global.naver.maps;
+    if (!N.OverlayView) return;
+    const ov = new N.OverlayView(), a = { host, geo: ANCHOR_GEO.map(g => new N.LatLng(g.lat, g.lng)), els: [], off: false, down: false, raf: 0, still: 0, last: "" };
+    ov.onAdd = () => {
+      const pane = ov.getPanes().overlayLayer;
+      a.els = a.geo.map(() => { const el = document.createElement("div"); el.setAttribute("aria-hidden", "true"); el.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none"; pane.appendChild(el); return el; });
+      // 네이버가 판을 옮기면 화면에 그려지기 전에 바로 핀도 옮긴다 (아래 매 화면 확인은 CSS 애니메이션까지 따라가기 위한 것)
+      if (global.MutationObserver) {
+        const mo = new MutationObserver(() => { a.wake(); follow(); });
+        for (let n = pane; n && n !== host; n = n.parentElement) mo.observe(n, { attributes: true, attributeFilter: ["style"] });
+      }
+    };
+    ov.draw = () => {
+      const pr = ov.getProjection(); if (!pr) return;
+      a.els.forEach((el, i) => { const p = pr.fromCoordToOffset(a.geo[i]); el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; });
+      fit = null;
+    };
+    ov.onRemove = () => { a.els.forEach(el => el.remove()); a.els = []; };
+    ov.setMap(nm);
+    const usable = () => provider === "naver" && !a.off && a.els.length && host.clientWidth;
+    const follow = () => {
+      if (!usable()) return;
+      const key = a.els.map(el => { const r = el.getBoundingClientRect(); return `${r.left.toFixed(1)},${r.top.toFixed(1)}`; }).join();
+      if (key !== a.last) { a.last = key; a.still = performance.now(); notify(); }
+    };
+    const tick = () => {
+      a.raf = 0;
+      if (!usable()) return;
+      follow();
+      if (a.down || performance.now() - a.still < 500) a.raf = requestAnimationFrame(tick);
+    };
+    a.wake = () => { a.still = performance.now(); if (!a.raf) a.raf = requestAnimationFrame(tick); };
+    // 손을 대거나 휠을 굴리면 따라가기 시작, 지도가 0.5초 동안 멈춰 있으면 쉰다
+    host.addEventListener("pointerdown", () => { a.down = true; a.wake(); }, { capture: true, passive: true });
+    host.addEventListener("touchstart", () => { a.down = true; a.wake(); }, { capture: true, passive: true });
+    host.addEventListener("wheel", a.wake, { capture: true, passive: true });
+    ["pointerup", "touchend", "touchcancel"].forEach(t => global.addEventListener(t, () => { if (a.down) { a.down = false; a.wake(); } }, { capture: true, passive: true }));
+    N.Event.addListener(nm, "bounds_changed", a.wake);
+    anchors = a;
+  }
+  // 멈춘 상태에서 기준점 계산이 지도 중심 계산과 다르면 기준점을 믿지 않고 예전 방식으로 돌아간다
+  function checkAnchors() {
+    const a = anchors; if (!a || a.off || a.down || !a.els.length || !a.host.clientWidth) return;
+    fit = null;
+    const f = anchorFit(), p = f && viaFit(f, map.naver.getCenter()), sz = map.naver.getSize();
+    if (p && Math.hypot(p.x - sz.width / 2, p.y - sz.height / 2) <= 3) return;
+    a.off = true; console.warn("[지도] 핀 기준점이 맞지 않아 중심 좌표 방식으로 표시"); notify();
+  }
+  function anchorFit() {
+    const a = anchors; if (!a || a.off || !a.els.length) return null;
+    if (fit && performance.now() - fitAt < 8) return fit; // 한 화면을 그리는 동안엔 한 번만 잰다
+    const h = a.host.getBoundingClientRect(); if (!h.width) return null;
+    const pr = map.naver.getProjection(), o = a.geo.map(g => pr.fromCoordToOffset(g)), r = a.els.map(el => el.getBoundingClientRect());
+    let k = Math.hypot(r[1].left - r[0].left, r[1].top - r[0].top) / Math.hypot(o[1].x - o[0].x, o[1].y - o[0].y);
+    if (!Number.isFinite(k) || k <= 0) return null;
+    if (Math.abs(k - 1) < 0.002) k = 1;
+    fitAt = performance.now();
+    return fit = { x: r[0].left - h.left, y: r[0].top - h.top, ox: o[0].x, oy: o[0].y, k, pr };
+  }
+  function viaFit(f, coord) { const p = f.pr.fromCoordToOffset(coord); return p ? { x: f.x + (p.x - f.ox) * f.k, y: f.y + (p.y - f.oy) * f.k } : null; }
   function startNaver(id) {
     provider = "naver";
     const start = () => {
@@ -170,6 +236,7 @@
           scrollWheel: true, pinchZoom: true, draggable: true, disableKineticPan: false
         });
         map = wrapNaver(nm);
+        try { attachAnchors(nm, box); } catch (_) { anchors = null; }
         let ok = false;
         const onReady = () => {
           if (ok || provider !== "naver") return; ok = true;
@@ -184,7 +251,8 @@
         N.Event.addListener(nm, "tilesloaded", onReady);
         // 끄는 동안 핀이 지도를 따라오게 매 움직임마다 알리고, 멈추면 핀 목록을 다시 그린다
         N.Event.addListener(nm, "bounds_changed", notify);
-        N.Event.addListener(nm, "idle", () => { notify(); idleListeners.forEach(listener => listener()); });
+        let settle;
+        N.Event.addListener(nm, "idle", () => { clearTimeout(settle); settle = setTimeout(() => { if (provider === "naver" && map) checkAnchors(); }, 300); notify(); idleListeners.forEach(listener => listener()); });
         // 화면 크기가 바뀌면(주소창 접힘·가로 전환) 지도 크기도 맞춘다
         global.addEventListener("resize", () => { if (provider === "naver" && host.clientWidth) nm.setSize(new N.Size(host.clientWidth, host.clientHeight)); });
       } catch (_) { map = null; fail("네이버 지도를 초기화하지 못했어요"); }
@@ -359,6 +427,8 @@
       if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) return null;
       // 네이버의 offset은 지도를 처음 띄운 자리 기준이라 끌면 어긋난다 → 지금 화면 가운데를 기준으로 다시 맞춘다
       const nm = map.naver, pr = nm.getProjection(), N = global.naver.maps;
+      const f = anchorFit(), at = f && viaFit(f, new N.LatLng(location.lat, location.lng));
+      if (at) return at;
       const pt = pr.fromCoordToOffset(new N.LatLng(location.lat, location.lng)), c = pr.fromCoordToOffset(nm.getCenter()), sz = nm.getSize();
       return pt && c ? { x: pt.x - c.x + sz.width / 2, y: pt.y - c.y + sz.height / 2 } : null;
     }
